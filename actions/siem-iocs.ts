@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { siemIocs } from "@/db/schema";
 import { requireActiveSiteAdminAction } from "@/lib/action-auth";
 import { logAudit } from "@/lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { siemSeverities } from "@/lib/siem/types";
 import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -95,7 +96,7 @@ export async function createSiemIoc(prevState: unknown, formData: FormData) {
       createdById: auth.session.userId,
     });
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+    if (isUniqueViolation(error)) {
       return { message: "IOC dengan type dan value ini sudah ada." };
     }
     throw error;

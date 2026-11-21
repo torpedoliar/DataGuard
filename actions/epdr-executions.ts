@@ -17,6 +17,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { requireActiveSiteAdminAction } from "@/lib/action-auth";
 import { logAudit } from "@/lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { assertReadSyncActor } from "@/lib/epdr/read-sync-queue";
 import { getWriteOperation, type WriteActionType } from "@/lib/epdr/execution-capability";
 import { EXECUTABLE_ACTION_TYPES } from "@/lib/epdr/capabilities";
@@ -344,7 +345,7 @@ export async function createEpdrExecutionRequest(input: unknown): Promise<{ requ
       });
       return { requestId: result.id };
     } catch (insertError) {
-      if ((insertError as { code?: string }).code === "23505") return error("duplicate_active_request");
+      if (isUniqueViolation(insertError)) return error("duplicate_active_request");
       throw insertError;
     }
   } catch {

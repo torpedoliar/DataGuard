@@ -9,6 +9,7 @@ import { loadSecurityContext, type EpdrSecurityContext } from "./epdr-endpoints"
 import { buildThreatTrend, THREAT_CATEGORIES, type ThreatCategory, type TrendDay } from "@/lib/epdr/posture";
 import { loadEpdrDisplayTimeZone } from "@/lib/epdr/display-time-zone";
 import { THREAT_DAY_MS, THREAT_PAGE_SIZE, threatEndpointJoin, threatOffset, threatOrder, threatQuerySchema, threatWhere, type ThreatQuery } from "@/lib/epdr/threat-query";
+import { threatDailyQuery } from "@/lib/epdr/threat-trend-query";
 
 export type EpdrDetectionRow = {
   id: number;
@@ -89,15 +90,14 @@ export async function getEpdrThreats(): Promise<EpdrThreatsData | { message: str
   const siteId = guard.activeSiteId;
   if (!await requireSiteAccess(siteId)) return { message: "Unauthorized." };
   const now = new Date();
+  const since = new Date(now.getTime() - 30 * THREAT_DAY_MS);
   const [context, revision] = await Promise.all([
     loadSecurityContext(siteId, guard.session.role),
     currentRevision(siteId),
   ]);
   const where = and(eq(epdrDetections.siteId, siteId), isNull(epdrDetections.ignoredReason),
-    gte(epdrDetections.detectedAt, new Date(now.getTime() - 30 * THREAT_DAY_MS)), lte(epdrDetections.detectedAt, now));
+    gte(epdrDetections.detectedAt, since), lte(epdrDetections.detectedAt, now));
   const { timeZone } = await loadEpdrDisplayTimeZone(guard.session.userId, siteId);
-  // detected_at is a legacy UTC timestamp without time zone, not a session-local instant.
-  const day = sql<string>`to_char((${epdrDetections.detectedAt} at time zone 'UTC') at time zone ${timeZone}, 'YYYY-MM-DD')`;
   const [detectionPage, ignoredPage, categories, daily, active] = await Promise.all([
     readPage(siteId, threatQuerySchema.parse({}), now, revision),
     context.isAdmin ? readPage(siteId, threatQuerySchema.parse({ ignored: true }), now, revision) : Promise.resolve({ rows: [], total: 0, page: 1, pageSize: THREAT_PAGE_SIZE }),
@@ -105,8 +105,9 @@ export async function getEpdrThreats(): Promise<EpdrThreatsData | { message: str
       last24h: sql<number>`count(*) filter (where ${epdrDetections.detectedAt} >= ${new Date(now.getTime() - THREAT_DAY_MS)})::int`,
       last7d: sql<number>`count(*) filter (where ${epdrDetections.detectedAt} >= ${new Date(now.getTime() - 7 * THREAT_DAY_MS)})::int`,
     }).from(epdrDetections).where(where).groupBy(epdrDetections.category),
-    db.select({ date: day, category: epdrDetections.category, total: sql<number>`count(*)::int` })
-      .from(epdrDetections).where(where).groupBy(day, epdrDetections.category),
+    // Same site/window/ignored predicate as `where`; the builder is shared with
+    // the isolated PostgreSQL check so its GROUP BY stays executable.
+    db.execute<{ date: string; category: string; total: number }>(threatDailyQuery(siteId, since, now, timeZone)),
     db.select({ total: sql<number>`count(distinct ${incidents.id}) filter (where ${incidents.status} in ('Open', 'In Progress'))::int` })
       .from(epdrDetections).leftJoin(incidents, and(eq(incidents.id, epdrDetections.incidentId), eq(incidents.siteId, siteId))).where(where),
   ]);
@@ -115,7 +116,7 @@ export async function getEpdrThreats(): Promise<EpdrThreatsData | { message: str
     if (THREAT_CATEGORIES.includes(row.category as ThreatCategory)) categoryTotals[row.category as ThreatCategory] = { last24h: Number(row.last24h), last7d: Number(row.last7d) };
   }
   const trend = buildThreatTrend([], now.getTime(), 30, timeZone);
-  for (const row of daily) {
+  for (const row of daily.rows) {
     const bucket = trend.find((d) => d.date === row.date);
     if (bucket && THREAT_CATEGORIES.includes(row.category as ThreatCategory)) {
       bucket.counts[row.category as ThreatCategory] += Number(row.total);

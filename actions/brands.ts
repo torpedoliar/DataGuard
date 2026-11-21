@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireActiveSiteAction } from "../lib/action-auth";
 import { verifySession } from "../lib/session";
 import { logAudit } from "../lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { saveUploadFile } from "../lib/upload";
 
 const brandSchema = z.object({
@@ -59,7 +60,7 @@ export async function addBrand(prevState: unknown, formData: FormData) {
         await logAudit({ action: "CREATE", entity: "brand", entityName: parsed.data.name });
         return { success: true, message: "Brand added successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Nama produk/brand ini sudah terdaftar. Silakan gunakan nama lain." };
         }
         console.error("Add brand error:", error);
@@ -110,7 +111,7 @@ export async function updateBrand(prevState: unknown, formData: FormData) {
         await logAudit({ action: "UPDATE", entity: "brand", entityId: parsed.data.id, entityName: parsed.data.name });
         return { success: true, message: "Brand updated successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Nama produk/brand ini sudah terdaftar. Silakan gunakan nama lain." };
         }
         console.error("Update brand error:", error);

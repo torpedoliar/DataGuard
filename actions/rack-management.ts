@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { verifySession } from "../lib/session";
 import { logAudit } from "../lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { requireActiveSiteAction, requireActiveSiteAdminAction } from "../lib/action-auth";
 import type { RackMove } from "../lib/rack-order";
 import { lockLayoutRooms, bumpLayoutRevision } from "@/lib/room-layout-data";
@@ -148,7 +149,7 @@ export async function addRack(prevState: unknown, formData: FormData) {
         await logAudit({ action: "CREATE", entity: "rack", entityName: parsed.data.name, detail: `Zone: ${parsed.data.zone || '-'}, U: ${parsed.data.totalU}` });
         return { success: true, message: "Rack added successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Nama rak ini sudah terdaftar. Silakan gunakan nama lain." };
         }
         return { message: "Terjadi kesalahan saat menyimpan rak baru." };
@@ -219,7 +220,7 @@ export async function updateRack(prevState: unknown, formData: FormData) {
         await logAudit({ action: "UPDATE", entity: "rack", entityId: id, entityName: parsed.data.name, detail: `U: ${parsed.data.totalU}` });
         return { success: true, message: "Rack updated successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Nama rak ini sudah terdaftar. Silakan gunakan nama lain." };
         }
         if (error instanceof Error && /Gunakan Atur Layout|Rack berubah|Ruangan tidak ditemukan|Tinggi rack/.test(error.message)) return { message: error.message };

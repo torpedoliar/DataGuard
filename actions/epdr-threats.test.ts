@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ guard: vi.fn(), access: vi.fn(), context: vi.fn(), select: vi.fn() }));
+const mocks = vi.hoisted(() => ({ guard: vi.fn(), access: vi.fn(), context: vi.fn(), select: vi.fn(), execute: vi.fn() }));
 vi.mock("@/lib/action-auth", () => ({ requireActiveSiteAction: mocks.guard }));
 vi.mock("@/lib/site-access", () => ({ requireSiteAccess: mocks.access }));
 vi.mock("./epdr-endpoints", () => ({ loadSecurityContext: mocks.context }));
 vi.mock("@/lib/epdr/display-time-zone", () => ({ loadEpdrDisplayTimeZone: vi.fn(async () => ({ timeZone: "UTC" })) }));
-vi.mock("@/db", () => ({ db: { select: mocks.select } }));
+vi.mock("@/db", () => ({ db: { select: mocks.select, execute: mocks.execute } }));
 import { getEpdrThreats, getEpdrThreatTable } from "./epdr-threats";
 import { loadEpdrDisplayTimeZone } from "@/lib/epdr/display-time-zone";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -74,7 +74,8 @@ describe("threat inventory membership", () => {
     mocks.access.mockResolvedValue(true);
     mocks.context.mockResolvedValue({ isAdmin: false });
     vi.mocked(loadEpdrDisplayTimeZone).mockResolvedValue({ personalTimeZone: "Asia/Jakarta", siteTimeZone: "UTC", timeZone: "Asia/Jakarta" });
-    const results = [[{ accountRevision: 0 }], [], [{ total: 800 }], [{ category: "malware", last24h: 700, last7d: 800 }], [{ date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()), category: "malware", total: 800 }], [{ total: 2 }]];
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const results = [[{ accountRevision: 0 }], [], [{ total: 800 }], [{ category: "malware", last24h: 700, last7d: 800 }], [{ total: 2 }]];
     const selections: Record<string, SQL>[] = [];
     mocks.select.mockImplementation((selection) => {
       selections.push(selection);
@@ -86,14 +87,19 @@ describe("threat inventory membership", () => {
       };
       return chain;
     });
+    // The daily aggregate is a raw statement so the isolated PostgreSQL check can
+    // run the exact builder. It must group by the selected expression.
+    mocks.execute.mockResolvedValue({ rows: [{ date: today, category: "malware", total: 800 }] });
     const result = await getEpdrThreats();
     expect(result).toMatchObject({ activeCount: 2, categoryTotals: { malware: { last24h: 700, last7d: 800 } }, detectionPage: { total: 800 } });
     if (!("message" in result)) expect(result.trend.reduce((n, d) => n + d.total, 0)).toBe(800);
-    const dayQuery = new PgDialect().sqlToQuery(selections[4].date);
-    expect(dayQuery.sql).toContain("at time zone 'UTC') at time zone");
-    expect(dayQuery.params).toEqual(["Asia/Jakarta"]);
+    const dayQuery = new PgDialect().sqlToQuery(mocks.execute.mock.calls[0][0] as SQL);
+    expect(dayQuery.sql).toContain("AT TIME ZONE 'UTC') AT TIME ZONE");
+    expect(dayQuery.sql).toContain("GROUP BY 1, category");
+    // Parameters follow occurrence order in the statement (zone first).
+    expect(dayQuery.params).toEqual(["Asia/Jakarta", 7, expect.any(Date), expect.any(Date)]);
     expect(result).toMatchObject({ trendTimeZone: "Asia/Jakarta" });
-    const activeSql = new PgDialect().sqlToQuery(selections[5].total).sql;
+    const activeSql = new PgDialect().sqlToQuery(selections[4].total).sql;
     expect(activeSql).toContain("count(distinct");
     expect(activeSql).toContain("'Open', 'In Progress'");
   });

@@ -131,4 +131,22 @@ describe("recommendation-linked execution requests", () => {
       confirmExecutionRequest: true })).toEqual({ requestId: 22 });
     expect(mocks.execute).toHaveBeenCalledTimes(1);
   });
+
+  it("maps a transaction-wrapped unique violation to duplicate_active_request", async () => {
+    // db.transaction rethrows the pg error on `cause`; a plain `.code` check
+    // would report a generic outage instead of the duplicate intent.
+    mocks.transaction.mockRejectedValueOnce(Object.assign(new Error("Failed query"), {
+      cause: Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" }),
+    }));
+    expect(await createEpdrExecutionRequest({ endpointId: 10, actionType: "scan",
+      confirmExecutionRequest: true })).toEqual({ code: "duplicate_active_request" });
+  });
+
+  it("still reports a generic outage for other transaction failures", async () => {
+    mocks.transaction.mockRejectedValueOnce(Object.assign(new Error("Failed query"), {
+      cause: Object.assign(new Error("connection terminated"), { code: "57P01" }),
+    }));
+    expect(await createEpdrExecutionRequest({ endpointId: 10, actionType: "scan",
+      confirmExecutionRequest: true })).toEqual({ code: "service_unavailable" });
+  });
 });

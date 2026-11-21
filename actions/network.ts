@@ -5,6 +5,7 @@ import { vlans, networkPorts, devices } from "@/db/schema";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { requireActiveSiteAction, requireActiveSiteAdminAction } from "@/lib/action-auth";
 import * as XLSX from "xlsx";
 import { PORT_IMPORT_COLUMNS, parseNetworkPortImportRows } from "@/lib/network-port-import";
@@ -53,7 +54,7 @@ export async function addVlan(data: { vlanId: number, name: string, subnet?: str
         });
         await logAudit({ action: "CREATE", entity: "vlan", entityName: data.name, detail: `ID: ${data.vlanId}, Subnet: ${data.subnet || '-'}` });
     } catch (error: unknown) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             throw new Error("Nomor VLAN ID ini sudah digunakan. Silakan masukkan ID lain.");
         }
         throw new Error("Gagal menyimpan VLAN ke database. Silakan coba lagi.");

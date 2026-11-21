@@ -13,6 +13,7 @@ import { Client } from "pg";
 import { startIsolatedPostgres, verifyIsolatedInvocation } from "./lib/isolated-postgres";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { overviewCountsQuery } from "../lib/epdr/overview-query";
+import { threatDailyQuery } from "../lib/epdr/threat-trend-query";
 
 async function main(): Promise<number> {
   const refused = verifyIsolatedInvocation(process.argv);
@@ -585,6 +586,32 @@ async function main(): Promise<number> {
         VALUES ($1, $2, $3)`, [firstRecommendation, siteId, requestForLink.rows[0]!.id]);
     } catch { duplicateLinkRejected = true; }
     check("0088 a recommendation links to exactly one request", duplicateLinkRejected);
+
+    // Threats trend: run the exact builder the inbox uses. A re-bound
+    // AT TIME ZONE parameter in GROUP BY is rejected by PostgreSQL (42803), so
+    // this check is the regression guard for the daily aggregation.
+    await client.query(`INSERT INTO epdr_detections (connection_id, site_id, source, source_key, account_revision,
+        endpoint_id, category, threat_name, threat_score, severity, detected_at, raw)
+      VALUES
+        ($1, $2, 'threatsync', 'trend-a', 1, $3, 'malware', 'Trend.A', 8, 'High', '2026-01-01 16:00:00', '{}'::jsonb),
+        ($1, $2, 'threatsync', 'trend-b', 1, $3, 'malware', 'Trend.B', 8, 'High', '2026-01-01 18:00:00', '{}'::jsonb),
+        ($1, $2, 'threatsync', 'trend-c', 1, $3, 'pup', 'Trend.C', 4, 'Medium', '2026-01-02 02:00:00', '{}'::jsonb)`,
+    [connId, siteId, endpoint.rows[0].id]);
+    const runDaily = async (zone: string) => {
+      const query = new PgDialect().sqlToQuery(
+        threatDailyQuery(siteId, new Date("2026-01-01T00:00:00Z"), new Date("2026-01-03T00:00:00Z"), zone));
+      return client!.query<{ date: string; category: string; total: number }>(query.sql, query.params);
+    };
+    const bucket = (rows: { date: string; category: string; total: number }[], date: string, category: string) =>
+      Number(rows.find((row) => row.date === date && row.category === category)?.total ?? 0);
+    const jakarta = await runDaily("Asia/Jakarta");
+    check("threat trend buckets detections by the display zone",
+      bucket(jakarta.rows, "2026-01-01", "malware") === 1 && bucket(jakarta.rows, "2026-01-02", "malware") === 1
+      && bucket(jakarta.rows, "2026-01-02", "pup") === 1, JSON.stringify(jakarta.rows));
+    const utc = await runDaily("UTC");
+    check("threat trend keeps UTC calendar days for a UTC viewer",
+      bucket(utc.rows, "2026-01-01", "malware") === 2 && bucket(utc.rows, "2026-01-02", "pup") === 1,
+      JSON.stringify(utc.rows));
 
     // Overview aggregate: run the exact statement the dashboard uses against real columns.
     const overview = new PgDialect().sqlToQuery(overviewCountsQuery(siteId, { id: connId, accountRevision: 1 }, new Date()));

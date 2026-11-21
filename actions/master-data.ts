@@ -24,6 +24,7 @@ import { z } from "zod";
 import { verifySession } from "../lib/session";
 import { checkRackCollision, rackCapacityErrorMessage, rackPlacementExceedsCapacity } from "../lib/rack-validation";
 import { logAudit } from "../lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { requireActiveSiteAction, requireActiveSiteAdminAction } from "../lib/action-auth";
 import { deleteUploadFile, saveUploadFile } from "../lib/upload";
 import { parseFacilityForm } from "@/lib/facility-form";
@@ -92,7 +93,7 @@ export async function addCategory(prevState: unknown, formData: FormData) {
         await logAudit({ action: "CREATE", entity: "category", entityName: parsed.data.name, detail: `Color: ${parsed.data.color}` });
         return { success: true, message: "Category added successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Nama kategori sudah ada! Silakan gunakan nama yang berbeda." };
         }
         console.error("Add category error:", error);
@@ -121,7 +122,7 @@ export async function editCategory(id: number, prevState: unknown, formData: For
         await logAudit({ action: "UPDATE", entity: "category", entityId: id, entityName: parsed.data.name });
         return { success: true, message: "Category updated successfully" };
     } catch (error) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Kategori dengan nama tersebut sudah ada. Harap pilih nama lain." };
         }
         console.error("Edit category error:", error);

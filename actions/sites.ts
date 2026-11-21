@@ -6,6 +6,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { verifySession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { seedDefaultSiemRules } from "@/lib/siem/rule-runner";
 import { DEFAULT_SIEM_RULES } from "@/lib/siem/default-rules";
 
@@ -60,7 +61,7 @@ export async function addSite(data: { name: string; code: string; address?: stri
         revalidatePath("/admin/sites");
         return { success: true, message: "Site berhasil ditambahkan!" };
     } catch (error: unknown) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Kode site sudah digunakan. Silakan pilih kode lain." };
         }
         return { message: "Gagal menyimpan site. Silakan coba lagi." };
@@ -91,7 +92,7 @@ export async function updateSite(id: number, data: { name: string; code?: string
         revalidatePath("/", "layout"); // Revalidate Top Navbar
         return { success: true, message: "Site berhasil diperbarui!" };
     } catch (error: unknown) {
-        if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+        if (isUniqueViolation(error)) {
             return { message: "Kode site sudah digunakan." };
         }
         return { message: "Gagal memperbarui site." };

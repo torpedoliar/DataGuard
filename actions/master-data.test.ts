@@ -53,7 +53,7 @@ vi.mock("../db", () => ({
 }));
 
 import { db } from "../db";
-import { addDevice, deleteDevice, getDeviceDeletionUsage, updateDevice } from "./master-data";
+import { addCategory, addDevice, deleteDevice, getDeviceDeletionUsage, updateDevice } from "./master-data";
 import {
   checklistItems,
   devices,
@@ -546,5 +546,22 @@ describe("addDevice / updateDevice rack capacity (finding #10)", () => {
     expect(mocks.rackPlacementExceedsCapacity).toHaveBeenCalledWith({ rackPosition: 5, uHeight: 1, totalU: 42 });
     expect(mocks.checkRackCollision).toHaveBeenCalledWith(SITE_ID, "Rack A", 5, 1, DEVICE_ID);
     expect(mockedDb.update).toHaveBeenCalledOnce();
+  });
+});
+
+describe("addCategory duplicate handling", () => {
+  it("reports a duplicate name for a Drizzle-wrapped unique violation", async () => {
+    const { verifySession } = await import("../lib/session");
+    vi.mocked(verifySession).mockResolvedValue({ role: "admin" } as never);
+    mockedDb.insert.mockReturnValue({
+      values: vi.fn().mockRejectedValue(Object.assign(new Error("Failed query"), {
+        cause: Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" }),
+      })),
+    });
+    const form = new FormData();
+    form.set("name", "Duplicate category");
+    await expect(addCategory(null, form)).resolves.toEqual({
+      message: "Nama kategori sudah ada! Silakan gunakan nama yang berbeda.",
+    });
   });
 });
