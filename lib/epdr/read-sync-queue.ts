@@ -38,13 +38,21 @@ const expireStaleReadSyncForConnection = (connectionId: number) => sql`
   UPDATE epdr_read_sync_requests SET status = 'failed', finished_at = clock_timestamp(),
     lease_token = NULL, lease_until = NULL, error = 'worker_timeout'
   WHERE connection_id = ${connectionId} AND status = 'running'
-    AND (lease_until IS NULL OR lease_until < clock_timestamp())`;
+    AND (
+      lease_until IS NULL
+      OR lease_until < clock_timestamp()
+      OR (started_at IS NOT NULL AND started_at < clock_timestamp() - interval '15 minutes')
+    )`;
 
 const expireStaleReadSyncForSite = (siteId: number) => sql`
   UPDATE epdr_read_sync_requests SET status = 'failed', finished_at = clock_timestamp(),
     lease_token = NULL, lease_until = NULL, error = 'worker_timeout'
   WHERE site_id = ${siteId} AND status = 'running'
-    AND (lease_until IS NULL OR lease_until < clock_timestamp())`;
+    AND (
+      lease_until IS NULL
+      OR lease_until < clock_timestamp()
+      OR (started_at IS NOT NULL AND started_at < clock_timestamp() - interval '15 minutes')
+    )`;
 
 /** Locks the actor/site and membership rows through publication to serialize revocation. */
 export async function assertReadSyncActor(tx: QueueTransaction, siteId: number, actorId: number): Promise<void> {
@@ -179,6 +187,7 @@ export async function processReadSyncQueue(
         WHERE id = ${row.id} AND status = 'running' AND lease_token = ${row.lease_token}
           AND account_revision = ${row.account_revision} AND connection_id = ${row.connection_id}
           AND lease_until > clock_timestamp()
+          AND (started_at IS NULL OR started_at > clock_timestamp() - interval '15 minutes')
           AND EXISTS (SELECT 1 FROM watchguard_connections c WHERE c.id = connection_id
             AND c.site_id = epdr_read_sync_requests.site_id AND c.enabled AND c.account_id <> ''
             AND c.account_revision = epdr_read_sync_requests.account_revision)

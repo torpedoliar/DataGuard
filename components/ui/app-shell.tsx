@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { routing } from "@/i18n/routing";
 import {
   Boxes,
-  Bell,
   Building2,
   Cable,
   CalendarClock,
@@ -53,6 +52,7 @@ import { getAppNavigation, type NavGroup, type NavItem } from "@/lib/ui/navigati
 import ActionButton from "@/components/ui/action-button";
 import { ThemeToggle, applyTheme } from "@/components/ui/theme-toggle";
 import CommandPalette, { type CommandItem } from "@/components/ui/command-palette";
+import NotificationCenter from "@/components/ui/notification-center";
 import NcmFleetNavBadge from "@/components/admin/ncm-fleet-nav-badge";
 
 type SiteInfo = { id: number; name: string; code: string };
@@ -502,13 +502,10 @@ export default function AppShell({
 
               <ThemeToggle />
 
-              <ActionButton
-                href="/admin/incidents"
-                size="icon"
-                variant="ghost"
-                icon={<Bell />}
-                title={tNav("notifications")}
-                aria-label={tNav("notifications")}
+              <NotificationCenter
+                username={user.username}
+                activeSiteId={activeSite.id}
+                label={tNav("notifications")}
               />
 
               <div className="mx-1 hidden h-5 w-px bg-ops-border sm:block" aria-hidden />

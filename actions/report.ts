@@ -2,7 +2,7 @@
 "use server";
 
 import { db } from "../db";
-import { checklistEntries, checklistItems, devices, incidents, locations, racks } from "../db/schema";
+import { checklistEntries, checklistItems, checklistRevisions, devices, incidents, locations, racks, type ChecklistRevisionChange } from "../db/schema";
 import { eq, and, desc, sql, gte, lte, or, isNull } from "drizzle-orm";
 import { requireActiveSiteAction } from "../lib/action-auth";
 import { logAudit } from "../lib/audit";
@@ -262,6 +262,40 @@ export async function getRawRoomTempExportData(startDate: string, endDate: strin
     return tempRows;
 }
 
+export async function getChecklistRevisionsForRange(startDate: string, endDate: string) {
+    const auth = await requireActiveSiteAction();
+    if (!auth.ok) return [];
+
+    try {
+        const rows = await db
+            .select()
+            .from(checklistRevisions)
+            .where(and(
+                eq(checklistRevisions.siteId, auth.activeSiteId),
+                gte(checklistRevisions.checkDate, startDate),
+                lte(checklistRevisions.checkDate, endDate),
+            ))
+            .orderBy(desc(checklistRevisions.createdAt))
+            .limit(200);
+
+        return rows.map((row) => ({
+            id: row.id,
+            entryId: row.entryId,
+            checkDate: row.checkDate,
+            actionType: row.actionType,
+            editedByUsername: row.editedByUsername,
+            isBackdated: row.isBackdated,
+            passwordVerified: row.passwordVerified,
+            reason: row.reason,
+            changes: (Array.isArray(row.changesJson) ? row.changesJson : []) as ChecklistRevisionChange[],
+            createdAt: row.createdAt.toISOString(),
+        }));
+    } catch {
+        // Before migration 0089 is applied on an existing DB, fail gracefully.
+        return [];
+    }
+}
+
 export async function exportToExcel(startDate: string, endDate: string, incidentStatus?: IncidentStatus) {
     // Get all data (no pagination for export)
     const data = await getRawExportData(startDate, endDate, incidentStatus);
@@ -303,6 +337,24 @@ export async function exportToExcel(startDate: string, endDate: string, incident
         }));
         const tempSheet = XLSX.utils.json_to_sheet(tempExcelData);
         XLSX.utils.book_append_sheet(workbook, tempSheet, "Suhu Ruangan");
+    }
+
+    // Include Audit Backdate & Change History sheet if revisions exist
+    const revisions = await getChecklistRevisionsForRange(startDate, endDate);
+    if (revisions.length > 0) {
+        const revExcelData = revisions.map((rev) => ({
+            Timestamp: new Date(rev.createdAt).toLocaleString("en-GB"),
+            "Audit Date": rev.checkDate,
+            Operator: rev.editedByUsername,
+            Type: rev.actionType === "backdate_create" ? "Backdate Create" : rev.actionType === "backdate_update" ? "Backdate Edit" : "Edit",
+            Backdated: rev.isBackdated ? "Yes" : "No",
+            "Password Verified": rev.passwordVerified ? "Yes" : "No",
+            Reason: rev.reason || "-",
+            "Changes Count": rev.changes.length,
+            "Changes Summary": rev.changes.slice(0, 10).map((c) => `${c.deviceName}: ${c.previousStatus ?? "NEW"} -> ${c.newStatus}`).join("; ") || "-",
+        }));
+        const revSheet = XLSX.utils.json_to_sheet(revExcelData);
+        XLSX.utils.book_append_sheet(workbook, revSheet, "Audit History");
     }
 
     // Generate buffer

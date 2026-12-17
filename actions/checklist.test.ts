@@ -195,9 +195,11 @@ function queueReturning(...results: unknown[][]) {
   mocks.returningResults.push(...results);
 }
 
+const TODAY_ISO = new Date().toISOString().split("T")[0];
+
 function submitForm(deviceIds: number[], statuses: Record<number, "OK" | "NOT OK">, remarks: Record<number, string> = {}) {
   const fd = new FormData();
-  fd.set("checkDate", "2026-08-19");
+  fd.set("checkDate", TODAY_ISO);
   fd.set("checkTime", "09:00");
   fd.set("shift", "Pagi");
   for (const id of deviceIds) fd.append("deviceId", String(id));
@@ -256,7 +258,7 @@ describe("submitChecklist", () => {
     expect(mocks.insertValues[0]).toMatchObject({
       siteId: SITE_ID,
       userId: 1,
-      checkDate: "2026-08-19",
+      checkDate: TODAY_ISO,
       shift: "Pagi",
     });
     expect(mocks.insertValues[1]).toMatchObject({ entryId: 5, deviceId: 1, status: "OK" });
@@ -321,7 +323,7 @@ describe("updateChecklist (finding #23 — keep rows, reconcile incidents)", () 
   function stubOwnership() {
     mocks.requireActiveSiteAction.mockResolvedValue(auth);
     mocks.hasAdminAccess.mockResolvedValue(true);
-    mocks.entryFindFirst.mockResolvedValueOnce({ id: 9, userId: 1, checkDate: "2026-08-18", shift: "Siang" });
+    mocks.entryFindFirst.mockResolvedValueOnce({ id: 9, userId: 1, checkDate: TODAY_ISO, shift: "Siang" });
   }
 
   it("updates existing item rows in place, creates incidents for new NOT-OK, auto-resolves flipped devices", async () => {
@@ -342,7 +344,7 @@ describe("updateChecklist (finding #23 — keep rows, reconcile incidents)", () 
     // in-place updates instead of delete + re-insert: exactly the two existing rows
     expect(mocks.order.filter((op) => op === "delete")).toHaveLength(0);
     expect(mocks.updateSets).toEqual([
-      { checkDate: "2026-08-19", checkTime: "09:00", shift: "Pagi" }, // entry row
+      { checkDate: TODAY_ISO, checkTime: "09:00", shift: "Pagi" }, // entry row
       { status: "OK", remarks: "", photoPath: null },                 // item 10 (flipped)
       { status: "OK", remarks: "", photoPath: null },                 // item 11 (unchanged)
       // auto-resolve of the incident on item 10:

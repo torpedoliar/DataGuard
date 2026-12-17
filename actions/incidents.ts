@@ -34,6 +34,8 @@ export type IncidentListFilters = {
   severity?: IncidentSeverity;
   assigneeId?: number;
   due?: "overdue" | "today";
+  active?: boolean;
+  pressure?: boolean;
 };
 
 function startOfToday() {
@@ -385,6 +387,13 @@ export async function getIncidents(filters: IncidentListFilters = {}) {
   if (filters.status) conditions.push(eq(incidents.status, filters.status));
   if (filters.severity) conditions.push(eq(incidents.severity, filters.severity));
   if (filters.assigneeId) conditions.push(eq(incidents.assignedToId, filters.assigneeId));
+  if (filters.active) conditions.push(ne(incidents.status, "Verified"));
+  if (filters.pressure) {
+    conditions.push(and(
+      ne(incidents.status, "Verified"),
+      or(eq(incidents.severity, "Critical"), lt(incidents.dueDate, new Date()))!,
+    )!);
+  }
   if (filters.due === "overdue") conditions.push(and(lt(incidents.dueDate, new Date()), ne(incidents.status, "Verified"))!);
   if (filters.due === "today") conditions.push(and(gte(incidents.dueDate, startOfToday()), lt(incidents.dueDate, endOfToday()))!);
 

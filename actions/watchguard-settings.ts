@@ -1,11 +1,11 @@
 "use server";
 
-import { asc, eq, ne, and } from "drizzle-orm";
+import { asc, eq, ne, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { sites, watchguardConnections, watchguardGlobalSettings } from "@/db/schema";
-import { requireSuperadminAction } from "@/lib/action-auth";
+import { requireActiveSiteAction, requireSuperadminAction } from "@/lib/action-auth";
 import { encryptString } from "@/lib/crypto";
 import { logAudit } from "@/lib/audit";
 import { WATCHGUARD_REGIONS } from "@/lib/watchguard/regions";
@@ -105,6 +105,25 @@ export async function getWatchGuardSettings(): Promise<WatchGuardSettingsData | 
 
 function parseBool(value: string | null): boolean {
   return value === "on" || value === "true" || value === "1";
+}
+
+function revalidateWatchGuardPaths() {
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/watchguard");
+  revalidatePath("/admin/epdr");
+  revalidatePath("/admin/epdr/endpoints");
+}
+
+async function cancelPendingReadSyncForSite(siteId: number) {
+  try {
+    await db.execute(sql`
+      UPDATE epdr_read_sync_requests
+      SET status = 'cancelled', finished_at = clock_timestamp(), lease_token = NULL, lease_until = NULL, error = 'connection_changed'
+      WHERE site_id = ${siteId} AND status IN ('queued', 'running')
+    `);
+  } catch {
+    // Best-effort: never fail credential save if read-sync table is unavailable in tests.
+  }
 }
 
 const connectionSchema = z.object({
@@ -222,7 +241,11 @@ export async function saveWatchGuardConnection(prevState: unknown, formData: For
       await db.insert(watchguardConnections).values({ siteId: d.siteId, ...values });
     }
 
-    revalidatePath("/admin/settings");
+    if (accountChanged || credentialChanged || !d.enabled) {
+      await cancelPendingReadSyncForSite(d.siteId);
+    }
+
+    revalidateWatchGuardPaths();
     await logAudit({ action: "UPDATE", entity: "settings", entityName: "WatchGuard Connection", entityId: d.siteId, detail: "Per-site WatchGuard connection saved" });
     return { success: true, message: "Koneksi WatchGuard disimpan." };
   } catch {
@@ -261,7 +284,8 @@ export async function clearWatchGuardSecrets(prevState: unknown, formData: FormD
       })
       .where(eq(watchguardConnections.id, existing.id));
 
-    revalidatePath("/admin/settings");
+    await cancelPendingReadSyncForSite(siteId);
+    revalidateWatchGuardPaths();
     await logAudit({ action: "DELETE", entity: "settings", entityName: "WatchGuard Connection", entityId: siteId, detail: "WatchGuard secrets cleared" });
     return { success: true, message: "Kredensial WatchGuard dihapus." };
   } catch {
@@ -300,7 +324,7 @@ export async function testWatchGuardConnection(prevState: unknown, formData: For
       ))
       .returning({ id: watchguardConnections.id });
 
-    revalidatePath("/admin/settings");
+    revalidateWatchGuardPaths();
     if (stored.length === 0) {
       return { ok: false, message: "Pengaturan koneksi berubah selama tes. Jalankan tes kembali." };
     }
@@ -315,6 +339,14 @@ export async function testWatchGuardConnection(prevState: unknown, formData: For
   } catch {
     return { ok: false, message: "Tes koneksi gagal. Silakan coba lagi." };
   }
+}
+
+export async function testActiveSiteWatchGuardConnection() {
+  const auth = await requireActiveSiteAction();
+  if (!auth.ok) return { ok: false, message: auth.message };
+  const fd = new FormData();
+  fd.set("watchguardSiteId", String(auth.activeSiteId));
+  return testWatchGuardConnection(null, fd);
 }
 
 function isAllOk(result: Awaited<ReturnType<typeof testConnection>>): boolean {

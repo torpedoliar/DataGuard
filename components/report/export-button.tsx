@@ -1,7 +1,7 @@
 "use client";
 
 import ActionButton from "@/components/ui/action-button";
-import { getRawExportData, exportToExcel, getRawRoomTempExportData } from "@/actions/report";
+import { getRawExportData, exportToExcel, getRawRoomTempExportData, getChecklistRevisionsForRange } from "@/actions/report";
 import { incidentStatuses, type IncidentStatus } from "@/lib/incidents";
 import { Download, FileText } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -142,6 +142,44 @@ export default function ExportButton() {
                             hookData.cell.styles.textColor = [220, 38, 38];
                             hookData.cell.styles.fontStyle = "bold";
                         }
+                    },
+                });
+            }
+
+            // Include Audit Backdate & Change History table if revisions exist
+            const revisions = await getChecklistRevisionsForRange(startDate, endDate);
+            if (revisions && revisions.length > 0) {
+                const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 150;
+                let revStartY = finalY + 14;
+                if (revStartY > 165) {
+                    doc.addPage();
+                    revStartY = 22;
+                }
+
+                doc.setFontSize(14);
+                doc.setTextColor(30);
+                doc.text("Audit Backdate & Change History", 14, revStartY);
+
+                autoTable(doc, {
+                    startY: revStartY + 5,
+                    head: [["Recorded At", "Audit Date", "Operator", "Type", "Verified", "Reason", "Changes"]],
+                    body: revisions.map((rev) => [
+                        new Date(rev.createdAt).toLocaleString("en-GB"),
+                        rev.checkDate,
+                        rev.editedByUsername,
+                        rev.actionType === "backdate_create" ? "Backdate Create" : rev.actionType === "backdate_update" ? "Backdate Edit" : "Edit",
+                        rev.passwordVerified ? "Password OK" : "Standard",
+                        rev.reason || "-",
+                        rev.changes.length > 0
+                            ? rev.changes.slice(0, 5).map((c) => `${c.deviceName}: ${c.previousStatus ?? "NEW"}->${c.newStatus}`).join("; ")
+                            : "Metadata only",
+                    ]),
+                    theme: "striped",
+                    headStyles: { fillColor: [217, 119, 6] },
+                    styles: { fontSize: 8 },
+                    columnStyles: {
+                        5: { cellWidth: 36 },
+                        6: { cellWidth: 55 },
                     },
                 });
             }

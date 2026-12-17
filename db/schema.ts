@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { integer, pgTable, text, serial, boolean, timestamp, pgEnum, uniqueIndex, foreignKey, jsonb, index, real, uuid, date, check, unique } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, serial, boolean, timestamp, pgEnum, uniqueIndex, foreignKey, jsonb, index, real, uuid, date, check, unique, primaryKey } from "drizzle-orm/pg-core";
 import { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { AssetType, FacilitySpecs } from "@/lib/facility-asset";
 
@@ -2177,5 +2177,48 @@ export const epdrHealthCases = pgTable(
   },
   (table) => ({
     openIdx: uniqueIndex("epdr_health_cases_open_idx").on(table.endpointId).where(sql`${table.closedAt} IS NULL`),
+  }),
+);
+
+export type ChecklistRevisionChange = {
+  deviceId: number;
+  deviceName: string;
+  previousStatus: string | null;
+  newStatus: string;
+  previousRemarks: string | null;
+  newRemarks: string | null;
+};
+
+export const checklistRevisions = pgTable(
+  "checklist_revisions",
+  {
+    id: serial("id").primaryKey(),
+    entryId: integer("entry_id").notNull().references(() => checklistEntries.id, { onDelete: "cascade" }),
+    siteId: integer("site_id").notNull().references(() => sites.id, { onDelete: "cascade" }),
+    checkDate: text("check_date").notNull(),
+    actionType: text("action_type").notNull(), // "backdate_create" | "backdate_update" | "edit"
+    editedBy: integer("edited_by").references(() => users.id, { onDelete: "set null" }),
+    editedByUsername: text("edited_by_username").notNull(),
+    isBackdated: boolean("is_backdated").notNull().default(false),
+    passwordVerified: boolean("password_verified").notNull().default(false),
+    reason: text("reason"),
+    changesJson: jsonb("changes_json").$type<ChecklistRevisionChange[]>().notNull().default([]),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    siteDateIdx: index("checklist_revisions_site_date_idx").on(table.siteId, table.checkDate),
+    entryCreatedIdx: index("checklist_revisions_entry_created_idx").on(table.entryId, table.createdAt),
+  }),
+);
+
+export const notificationReads = pgTable(
+  "notification_reads",
+  {
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    notificationKey: text("notification_key").notNull(),
+    readAt: timestamp("read_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.notificationKey] }),
   }),
 );

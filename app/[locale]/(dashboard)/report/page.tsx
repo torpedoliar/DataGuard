@@ -1,4 +1,4 @@
-import { getAnalyticsStats, getReportData } from "@/actions/report";
+import { getAnalyticsStats, getChecklistRevisionsForRange, getReportData } from "@/actions/report";
 import ExportButton from "@/components/report/export-button";
 import PhotoModalTrigger from "@/components/report/photo-modal-trigger";
 import ReportFilters from "@/components/report/report-filters";
@@ -17,7 +17,7 @@ import StatusBadge from "@/components/ui/status-badge";
 import { incidentStatuses, type IncidentStatus } from "@/lib/incidents";
 import { verifySession } from "@/lib/session";
 import { getChecklistStatusTone, getIncidentStatusTone } from "@/lib/ui/status";
-import { AlertTriangle, CheckCircle2, Clock3, ClipboardList, Pencil, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, ClipboardList, History, Pencil, ShieldCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -62,6 +62,8 @@ export default async function ReportPage({
   }
 
   const { data: reportData, total, totalPages, currentPage } = reportResult;
+  const revisions = await getChecklistRevisionsForRange(startDate, endDate);
+  const backdatedEntryIds = new Set(revisions.filter((r) => r.isBackdated).map((r) => r.entryId));
 
   if (!stats) {
     stats = {
@@ -235,7 +237,14 @@ export default async function ReportPage({
                         {item.status === "OK" ? "Healthy" : item.status}
                       </StatusBadge>
                     </td>
-                    <td className="px-4 py-3 text-ops-muted">{item.date} {item.time}</td>
+                    <td className="px-4 py-3 text-ops-muted">
+                      <div className="flex items-center gap-2">
+                        <span>{item.date} {item.time}</span>
+                        {backdatedEntryIds.has(item.entryId) && (
+                          <StatusBadge tone="warning">Backdate</StatusBadge>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-semibold text-ops-text">{item.device}</td>
                     <td className="px-4 py-3 text-ops-muted">{item.category}</td>
                     <td className="px-4 py-3">
@@ -288,6 +297,91 @@ export default async function ReportPage({
             basePath="/report"
           />
         )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">
+              <History className="size-4 text-ops-muted" aria-hidden />
+              Audit Backdate &amp; Change History
+            </h2>
+            <p className="text-sm text-ops-muted">
+              Verified backdate submissions and checklist edits recorded for {startDate} to {endDate}.
+            </p>
+          </div>
+          {revisions.length > 0 && (
+            <StatusBadge tone="warning">{revisions.length} recorded</StatusBadge>
+          )}
+        </div>
+
+        <DataTableFrame>
+          <DataTable className="whitespace-nowrap">
+            <DataTableHead>
+              <tr>
+                <th className="px-4 py-3.5">Recorded At</th>
+                <th className="px-4 py-3.5">Audit Date</th>
+                <th className="px-4 py-3.5">Operator</th>
+                <th className="px-4 py-3.5">Type</th>
+                <th className="px-4 py-3.5">Verification</th>
+                <th className="px-4 py-3.5">Reason</th>
+                <th className="px-4 py-3.5">Changes</th>
+              </tr>
+            </DataTableHead>
+            <DataTableBody>
+              {revisions.length === 0 ? (
+                <DataTableEmpty
+                  colSpan={7}
+                  title="No backdate or edit history"
+                  description="All verified backdate submissions and checklist revisions in this date range will appear here."
+                />
+              ) : (
+                revisions.map((rev) => (
+                  <tr key={rev.id} className="transition-colors hover:bg-ops-surface">
+                    <td className="px-4 py-3 text-xs tabular-nums text-ops-muted">
+                      {new Date(rev.createdAt).toLocaleString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-ops-text">{rev.checkDate}</td>
+                    <td className="px-4 py-3 text-ops-text">{rev.editedByUsername}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge tone={rev.isBackdated ? "warning" : "info"}>
+                        {rev.actionType === "backdate_create"
+                          ? "Backdate Create"
+                          : rev.actionType === "backdate_update"
+                            ? "Backdate Edit"
+                            : "Edit"}
+                      </StatusBadge>
+                    </td>
+                    <td className="px-4 py-3">
+                      {rev.passwordVerified ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-ops-success">
+                          <ShieldCheck className="size-3.5" aria-hidden />
+                          Password Verified
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ops-subtle">Standard</span>
+                      )}
+                    </td>
+                    <td className="max-w-[240px] truncate px-4 py-3 text-ops-muted" title={rev.reason || undefined}>
+                      {rev.reason || "-"}
+                    </td>
+                    <td className="max-w-[300px] truncate px-4 py-3 text-xs text-ops-muted">
+                      {rev.changes.length === 0
+                        ? "Metadata / no status diff"
+                        : `${rev.changes.length} device(s): ${rev.changes.slice(0, 3).map((c) => `${c.deviceName} (${c.previousStatus ?? "NEW"}→${c.newStatus})`).join(", ")}${rev.changes.length > 3 ? "…" : ""}`}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </DataTableBody>
+          </DataTable>
+        </DataTableFrame>
       </section>
     </main>
   );

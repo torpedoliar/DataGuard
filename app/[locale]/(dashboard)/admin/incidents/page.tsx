@@ -27,6 +27,10 @@ function parseDue(value: string | string[] | undefined): IncidentListFilters["du
   return value === "overdue" || value === "today" ? value : undefined;
 }
 
+function parseFlag(value: string | string[] | undefined): boolean | undefined {
+  return value === "true" || value === "1" ? true : undefined;
+}
+
 export default async function IncidentListPage({
   searchParams,
 }: {
@@ -47,6 +51,8 @@ export default async function IncidentListPage({
     status: parseStatus(params.status),
     severity: parseSeverity(params.severity),
     due: parseDue(params.due),
+    active: parseFlag(params.active),
+    pressure: parseFlag(params.pressure),
   };
 
   const [stats, rows] = await Promise.all([
@@ -91,7 +97,17 @@ export default async function IncidentListPage({
           <ActionButton type="submit" size="sm">
             Filter
           </ActionButton>
-          {(filters.status || filters.severity || filters.due) && (
+          {filters.pressure && (
+            <span className="inline-flex h-8 items-center rounded-md border border-ops-danger/25 bg-ops-danger-soft px-2.5 text-xs font-medium text-ops-danger">
+              Critical + Overdue
+            </span>
+          )}
+          {filters.active && !filters.status && (
+            <span className="inline-flex h-8 items-center rounded-md border border-ops-info/25 bg-ops-info-soft px-2.5 text-xs font-medium text-ops-info">
+              Active (Unverified)
+            </span>
+          )}
+          {(filters.status || filters.severity || filters.due || filters.active || filters.pressure) && (
             <ActionButton href="/admin/incidents" variant="ghost" size="sm">
               Reset
             </ActionButton>

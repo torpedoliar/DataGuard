@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { UiTone } from "@/lib/ui/status";
 import {
   Activity,
+  ArrowUpRight,
   ClipboardCheck,
   Grid3X3,
   QrCode,
@@ -99,6 +100,7 @@ export default async function ChecklistPage() {
       <section className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           index={0}
+          href="/grid"
           label="Checked today"
           value={totalChecked}
           description={`of ${totalDevices} total devices`}
@@ -108,6 +110,7 @@ export default async function ChecklistPage() {
         />
         <KpiCard
           index={1}
+          href="/admin/incidents?active=true"
           label="Open incidents"
           value={stats.incidentStats.open}
           description={`${stats.incidentStats.critical} critical, ${stats.incidentStats.overdue} overdue`}
@@ -117,6 +120,7 @@ export default async function ChecklistPage() {
         />
         <KpiCard
           index={2}
+          href="/admin/incidents?pressure=true"
           label="Critical pressure"
           value={incidentPressure}
           description="critical + overdue incidents"
@@ -126,6 +130,7 @@ export default async function ChecklistPage() {
         />
         <KpiCard
           index={3}
+          href="/admin"
           label="Total devices"
           value={totalDevices}
           description="registered in active site"
@@ -465,6 +470,7 @@ function MultiLineChart({
 
 function KpiCard({
   index,
+  href,
   label,
   value,
   description,
@@ -473,6 +479,7 @@ function KpiCard({
   sparkline,
 }: {
   index: number;
+  href?: string;
   label: string;
   value: ReactNode;
   description: string;
@@ -490,10 +497,13 @@ function KpiCard({
           : tone === "info"
             ? "var(--color-ops-info)"
             : "var(--color-ops-accent)";
-  return (
-    <div className="ops-panel flex flex-col p-4" style={{ "--i": index } as CSSProperties}>
+  const content = (
+    <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-ops-muted">{label}</p>
+        <p className="inline-flex items-center gap-1 text-[13px] font-medium text-ops-muted transition-colors group-hover:text-ops-text">
+          {label}
+          {href && <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
+        </p>
         <StatusBadge tone={tone} dot>{badge}</StatusBadge>
       </div>
       <div className="mt-3 flex items-end justify-between gap-4">
@@ -507,6 +517,24 @@ function KpiCard({
           </div>
         )}
       </div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="ops-panel group flex flex-col p-4 transition-colors hover:border-ops-border-strong hover:bg-ops-surface-raised/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ops-accent/40"
+        style={{ "--i": index } as CSSProperties}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="ops-panel flex flex-col p-4" style={{ "--i": index } as CSSProperties}>
+      {content}
     </div>
   );
 }

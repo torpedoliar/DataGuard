@@ -9,6 +9,7 @@ import { CalendarDays, ChevronDown, Clock3, Layers3, Server, Send, Search, Therm
 import Link from "next/link";
 import clsx from "clsx";
 import FieldAuditCard from "./field-audit-card";
+import BackdateAuthModal from "./backdate-auth-modal";
 
 type Category = { id: number; name: string };
 type Device = { assetType?: string; id: number; name: string; locationName: string | null; categoryId: number; rackName: string | null; rackPosition: number | null; locationId: number | null };
@@ -150,6 +151,32 @@ export default function ChecklistForm({
   const [checkDate, setCheckDate] = useState(today);
   const [existingDateEntry, setExistingDateEntry] = useState(existingTodayEntry);
   const [, startCheckDateTransition] = useTransition();
+  const [backdateModalOpen, setBackdateModalOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const backdatePasswordRef = useRef<HTMLInputElement>(null);
+  const backdateReasonRef = useRef<HTMLInputElement>(null);
+  const backdateConfirmedRef = useRef(false);
+  const isBackdated = Boolean(checkDate && checkDate < today);
+
+  useEffect(() => {
+    if (state?.success || (state?.message && isBackdated)) {
+      backdateConfirmedRef.current = false;
+    }
+  }, [state, isBackdated]);
+
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (isBackdated && !backdateConfirmedRef.current) {
+      e.preventDefault();
+      setBackdateModalOpen(true);
+    }
+  };
+
+  const handleBackdateConfirm = ({ password, reason }: { password: string; reason: string }) => {
+    if (backdatePasswordRef.current) backdatePasswordRef.current.value = password;
+    if (backdateReasonRef.current) backdateReasonRef.current.value = reason;
+    backdateConfirmedRef.current = true;
+    formRef.current?.requestSubmit();
+  };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDate = e.target.value;
@@ -168,7 +195,10 @@ export default function ChecklistForm({
   const hasDevices = devices.length > 0;
 
   return (
-    <form action={action} className="flex flex-col gap-5" suppressHydrationWarning>
+    <>
+    <form ref={formRef} action={action} onSubmit={handleFormSubmit} className="flex flex-col gap-5" suppressHydrationWarning>
+      <input ref={backdatePasswordRef} type="hidden" name="backdatePassword" defaultValue="" />
+      <input ref={backdateReasonRef} type="hidden" name="backdateReason" defaultValue="" />
       {existingDateEntry && (
         <div className="rounded-lg border border-ops-warning/40 bg-ops-warning-soft p-4 text-ops-warning shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -630,5 +660,17 @@ export default function ChecklistForm({
         </div>
       </div>
     </form>
+    <BackdateAuthModal
+      open={backdateModalOpen && !state?.success}
+      checkDate={checkDate}
+      isPending={isPending}
+      errorMessage={!state?.success ? state?.message : null}
+      onClose={() => {
+        setBackdateModalOpen(false);
+        backdateConfirmedRef.current = false;
+      }}
+      onConfirm={handleBackdateConfirm}
+    />
+    </>
   );
 }

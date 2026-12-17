@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState, useEffect, useRef } from "react";
 import { updateChecklist } from "@/actions/checklist";
 import { Loader2, Upload, CheckCircle, XCircle, X, Trash2, Camera } from "lucide-react";
 import clsx from "clsx";
+import BackdateAuthModal from "./backdate-auth-modal";
 
 type Category = { id: number; name: string };
 type Device = { id: number; name: string; locationName: string | null; categoryId: number };
@@ -47,8 +48,13 @@ export default function EditChecklistForm({
     const [state, action, isPending] = useActionState(updateChecklist, undefined);
     const [activeTab, setActiveTab] = useState(displayCategories[0]?.id);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const today = new Date().toISOString().split("T")[0];
+    const [editedDate, setEditedDate] = useState(checkDate);
+    const [backdateModalOpen, setBackdateModalOpen] = useState(false);
+    const pendingFormDataRef = useRef<FormData | null>(null);
+    const isBackdated = Boolean((editedDate && editedDate < today) || (checkDate && checkDate < today));
 
-    const handleSubmit = async (formData: FormData) => {
+    const submitWithFormData = async (formData: FormData) => {
         formData.set("entryId", String(entryId));
         setIsSubmitting(true);
         try {
@@ -56,6 +62,24 @@ export default function EditChecklistForm({
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const handleSubmit = async (formData: FormData) => {
+        const submittedDate = String(formData.get("checkDate") ?? editedDate);
+        if ((submittedDate && submittedDate < today) || (checkDate && checkDate < today)) {
+            pendingFormDataRef.current = formData;
+            setBackdateModalOpen(true);
+            return;
+        }
+        await submitWithFormData(formData);
+    };
+
+    const handleBackdateConfirm = async ({ password, reason }: { password: string; reason: string }) => {
+        const formData = pendingFormDataRef.current;
+        if (!formData) return;
+        formData.set("backdatePassword", password);
+        formData.set("backdateReason", reason);
+        await submitWithFormData(formData);
     };
 
     // Handle success by redirecting
@@ -96,7 +120,8 @@ export default function EditChecklistForm({
                                 <input
                                     type="date"
                                     name="checkDate"
-                                    defaultValue={checkDate}
+                                    value={editedDate}
+                                    onChange={(e) => setEditedDate(e.target.value)}
                                     required
                                     className="w-full px-3 py-2 border border-ops-border-strong rounded-md bg-ops-surface  text-ops-text  focus:outline-none focus:ring-2 focus:ring-ops-info"
                                 />
@@ -210,6 +235,14 @@ export default function EditChecklistForm({
                     </div>
                 </form>
             </div>
+            <BackdateAuthModal
+                open={backdateModalOpen}
+                checkDate={editedDate || checkDate}
+                isPending={isPending || isSubmitting}
+                errorMessage={!state?.success && isBackdated ? state?.message : null}
+                onClose={() => setBackdateModalOpen(false)}
+                onConfirm={handleBackdateConfirm}
+            />
         </div>
     );
 }

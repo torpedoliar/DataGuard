@@ -2,7 +2,8 @@
 "use server";
 
 import { db } from "../db";
-import { checklistEntries, checklistItems, users, sites, devices, siteTelegramChatIds, incidents, incidentUpdates, emailAlerts, locations } from "../db/schema";
+import { checklistEntries, checklistItems, checklistRevisions, users, sites, devices, siteTelegramChatIds, incidents, incidentUpdates, emailAlerts, locations, type ChecklistRevisionChange } from "../db/schema";
+import bcrypt from "bcryptjs";
 import { createIncidentsForChecklistItems } from "@/actions/incidents";
 import { getTelegramAlertTemplate, getEmailAlertTemplate, getEmailAlertSubject } from "@/actions/settings";
 import { escapeTelegramHtml, renderTelegramTemplate, sendTelegramAlert, sendTelegramPhoto, splitTelegramChunks } from "@/lib/telegram";
@@ -18,6 +19,33 @@ import fs from "node:fs/promises";
 
 const SEVERITY_RANK = { Low: 1, Medium: 2, High: 3, Critical: 4 } as const;
 type ChecklistSeverity = keyof typeof SEVERITY_RANK;
+
+function isBackdatedCheckDate(checkDate: string, todayIso = new Date().toISOString().split("T")[0]): boolean {
+    return Boolean(checkDate && /^\d{4}-\d{2}-\d{2}$/.test(checkDate) && checkDate < todayIso);
+}
+
+async function verifyBackdateOperatorPassword(
+    userId: number,
+    password: string,
+): Promise<{ ok: true; username: string } | { ok: false; message: string }> {
+    const trimmed = password.trim();
+    if (!trimmed) {
+        return { ok: false, message: "Password operator wajib diisi untuk audit backdate." };
+    }
+    const [user] = await db
+        .select({ username: users.username, passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+    if (!user || !user.passwordHash) {
+        return { ok: false, message: "Akun operator tidak ditemukan untuk verifikasi backdate." };
+    }
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+        return { ok: false, message: "Password operator tidak sesuai. Verifikasi backdate ditolak." };
+    }
+    return { ok: true, username: user.username };
+}
 
 /**
  * Load a NOT-OK device's evidence photo from the upload dir (server-side
@@ -112,6 +140,18 @@ export async function submitChecklist(prevState: unknown, formData: FormData) {
             return { message: "Date, Time, and Shift are required" };
         }
 
+        const isBackdated = isBackdatedCheckDate(checkDate);
+        const backdateReason = String(formData.get("backdateReason") ?? "").trim().slice(0, 500) || null;
+        let verifiedOperatorUsername = session.username;
+        if (isBackdated) {
+            const verification = await verifyBackdateOperatorPassword(
+                session.userId,
+                String(formData.get("backdatePassword") ?? ""),
+            );
+            if (!verification.ok) return { message: verification.message };
+            verifiedOperatorUsername = verification.username;
+        }
+
         // Deduplicate: the same device can appear twice in the form (visible
         // card + hidden all-devices block). One item row per (entry, device)
         // is enforced by the unique index; the alert/incident sub-flow must
@@ -138,11 +178,12 @@ export async function submitChecklist(prevState: unknown, formData: FormData) {
         // open before the admin flipped the flag) also must not be submitted —
         // including it would count it against the population and break the
         // ≤100% invariant.
-        const siteDevices = await db.select({ id: devices.id }).from(devices)
+        const siteDevices = await db.select({ id: devices.id, name: devices.name }).from(devices)
             .where(and(inArray(devices.id, deviceIds), eq(devices.siteId, auth.activeSiteId)));
         if (siteDevices.length !== deviceIds.length) {
             return { message: "Some devices are not valid for the active site. Reload the page and try again." };
         }
+        const deviceNameById = new Map(siteDevices.map((d) => [d.id, d.name]));
         const excludedCount = await db.select({ count: sql<number>`count(*)::int` }).from(devices)
             .where(and(inArray(devices.id, deviceIds), eq(devices.siteId, auth.activeSiteId), eq(devices.excludeChecklist, true)));
         if ((excludedCount[0]?.count ?? 0) > 0) {
@@ -209,6 +250,8 @@ export async function submitChecklist(prevState: unknown, formData: FormData) {
                 eq(checklistEntries.checkDate, checkDate),
             ),
         });
+
+        const revisionChanges: ChecklistRevisionChange[] = [];
 
         await db.transaction(async (tx) => {
             for (const location of measuredLocations) {
@@ -284,12 +327,32 @@ export async function submitChecklist(prevState: unknown, formData: FormData) {
 
                 if (existing) {
                     itemId = existing.id;
+                    if (existing.status !== normalizedStatus || (existing.remarks || "") !== (remarks || "")) {
+                        revisionChanges.push({
+                            deviceId,
+                            deviceName: deviceNameById.get(deviceId) ?? `Device #${deviceId}`,
+                            previousStatus: existing.status,
+                            newStatus: normalizedStatus,
+                            previousRemarks: existing.remarks || null,
+                            newRemarks: remarks || null,
+                        });
+                    }
                     await tx.update(checklistItems).set({
                         status: normalizedStatus,
                         remarks: remarks || "",
                         photoPath: photoPath ?? existing.photoPath,
                     }).where(eq(checklistItems.id, existing.id));
                 } else {
+                    if (isBackdated) {
+                        revisionChanges.push({
+                            deviceId,
+                            deviceName: deviceNameById.get(deviceId) ?? `Device #${deviceId}`,
+                            previousStatus: null,
+                            newStatus: normalizedStatus,
+                            previousRemarks: null,
+                            newRemarks: remarks || null,
+                        });
+                    }
                     const [item] = await tx.insert(checklistItems).values({
                         entryId,
                         deviceId,
@@ -638,6 +701,28 @@ export async function submitChecklist(prevState: unknown, formData: FormData) {
             }
         }
 
+        if (isBackdated) {
+            await db.insert(checklistRevisions).values({
+                entryId,
+                siteId: auth.activeSiteId,
+                checkDate,
+                actionType: existingEntry ? "backdate_update" : "backdate_create",
+                editedBy: session.userId,
+                editedByUsername: verifiedOperatorUsername,
+                isBackdated: true,
+                passwordVerified: true,
+                reason: backdateReason,
+                changesJson: revisionChanges,
+            });
+            await logAudit({
+                action: existingEntry ? "UPDATE" : "CREATE",
+                entity: "checklist",
+                entityId: entryId,
+                entityName: `${checkDate} ${shift} (BACKDATE)`,
+                detail: `Backdate audit verified by ${verifiedOperatorUsername}; devices=${deviceIds.length}; changes=${revisionChanges.length}${backdateReason ? `; reason=${backdateReason}` : ""}`,
+            });
+        }
+
         revalidatePath("/admin/incidents");
         revalidatePath("/checklist");
         revalidatePath("/report");
@@ -713,15 +798,29 @@ export async function updateChecklist(prevState: unknown, formData: FormData) {
 
         // Finding #44: same site scoping as submitChecklist — foreign device
         // ids must never reach checklist_items (or the derived incidents).
-        const siteDevices = await db.select({ id: devices.id }).from(devices)
+        const siteDevices = await db.select({ id: devices.id, name: devices.name }).from(devices)
             .where(and(inArray(devices.id, deviceIds), eq(devices.siteId, auth.activeSiteId)));
         if (siteDevices.length !== deviceIds.length) {
             return { message: "Some devices are not valid for the active site. Reload the page and try again." };
         }
+        const deviceNameById = new Map(siteDevices.map((d) => [d.id, d.name]));
 
         const checkDate = formData.get("checkDate") as string;
         const checkTime = formData.get("checkTime") as string;
         const shift = formData.get("shift") as "Pagi" | "Siang" | "Malam";
+
+        const isBackdated = isBackdatedCheckDate(checkDate) || isBackdatedCheckDate(entry.checkDate);
+        const backdateReason = String(formData.get("backdateReason") ?? "").trim().slice(0, 500) || null;
+        let verifiedOperatorUsername = session.username;
+        if (isBackdated) {
+            const verification = await verifyBackdateOperatorPassword(
+                session.userId,
+                String(formData.get("backdatePassword") ?? ""),
+            );
+            if (!verification.ok) return { message: verification.message };
+            verifiedOperatorUsername = verification.username;
+        }
+        const revisionChanges: ChecklistRevisionChange[] = [];
 
         // Finding #23: keep original item rows and update them in place instead
         // of delete + re-insert. incidents.checklistItemId (unique, FK
@@ -749,6 +848,17 @@ export async function updateChecklist(prevState: unknown, formData: FormData) {
                 const remarks = formData.get(`remarks-${deviceId}`) as string;
                 const photoFile = formData.get(`photo-${deviceId}`) as File;
                 const existingPhotoPath = formData.get(`existingPhoto-${deviceId}`) as string;
+                const oldItem = oldByDevice.get(deviceId);
+                if (!oldItem || oldItem.status !== status || (oldItem.remarks || "") !== (remarks || "")) {
+                    revisionChanges.push({
+                        deviceId,
+                        deviceName: deviceNameById.get(deviceId) ?? `Device #${deviceId}`,
+                        previousStatus: oldItem?.status ?? null,
+                        newStatus: status,
+                        previousRemarks: oldItem?.remarks ?? null,
+                        newRemarks: remarks || null,
+                    });
+                }
 
                 let photoPath: string | null = existingPhotoPath || null;
 
@@ -871,12 +981,27 @@ export async function updateChecklist(prevState: unknown, formData: FormData) {
             }
         });
 
+        await db.insert(checklistRevisions).values({
+            entryId,
+            siteId: auth.activeSiteId,
+            checkDate,
+            actionType: isBackdated ? "backdate_update" : "edit",
+            editedBy: session.userId,
+            editedByUsername: verifiedOperatorUsername,
+            isBackdated,
+            passwordVerified: isBackdated,
+            reason: backdateReason,
+            changesJson: revisionChanges,
+        });
+
         await logAudit({
             action: "UPDATE",
             entity: "checklist",
             entityId: entryId,
-            entityName: `${checkDate} ${shift}`,
-            detail: `Checklist updated with ${deviceIds.length} items`,
+            entityName: isBackdated ? `${checkDate} ${shift} (BACKDATE)` : `${checkDate} ${shift}`,
+            detail: isBackdated
+                ? `Backdate checklist updated & password-verified by ${verifiedOperatorUsername}; items=${deviceIds.length}; changes=${revisionChanges.length}${backdateReason ? `; reason=${backdateReason}` : ""}`
+                : `Checklist updated with ${deviceIds.length} items (${revisionChanges.length} changed)`,
         });
 
         revalidatePath("/checklist");

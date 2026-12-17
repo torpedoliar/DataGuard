@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { AlertTriangle, Eye, PauseCircle, PlugZap, RefreshCw, ShieldCheck } from "lucide-react";
 import clsx from "clsx";
 import ActionButton from "@/components/ui/action-button";
+import CheckConnectionButton from "@/components/admin/epdr/check-connection-button";
 import type { EpdrSecurityContext } from "@/actions/epdr-endpoints";
 import type { ConnectionState } from "@/lib/epdr/posture";
 
@@ -112,7 +113,7 @@ export async function ConnectionGate({ context }: { context: EpdrSecurityContext
 
   if (state === "syncing_first") {
     return <GateBanner tone="info" icon={<RefreshCw />} title={t("setup.firstSyncTitle")} body={t("setup.firstSyncBody")}
-      action={context.isSuperadmin ? <ActionButton href={SETTINGS_HREF} variant="secondary" size="sm">{t("setup.fix")}</ActionButton> : null} />;
+      action={context.isSuperadmin ? <CheckConnectionButton label={t("setup.fix")} settingsHref={SETTINGS_HREF} /> : null} />;
   }
 
   return null;
@@ -129,7 +130,7 @@ export async function FreshnessWarning({ context, locale }: { context: EpdrSecur
       icon={<AlertTriangle />}
       title={isError ? t("setup.errorTitle") : t("connection.stale")}
       body={isError ? t("setup.errorBody") : t("setup.staleBody", { time: context.lastSyncAt ? relativeTime(context.lastSyncAt, locale) : t("never") })}
-      action={context.isSuperadmin ? <ActionButton href={SETTINGS_HREF} variant="secondary" size="sm">{t("setup.fix")}</ActionButton> : null}
+      action={context.isSuperadmin ? <CheckConnectionButton label={t("setup.fix")} locale={locale} settingsHref={SETTINGS_HREF} /> : null}
     />
   );
 }

@@ -87,7 +87,12 @@ export default function ReadSyncPanel({ enabled }: { enabled: boolean }) {
     void (async () => {
       try {
         const result = await cancelEpdrReadSync();
-        setFeedback(result.status === "cancelled" ? t("cancelDone") : t("unavailable"));
+        if (result.status === "cancelled") {
+          setStatus((prev) => prev ? { ...prev, status: "cancelled", error: "cancelled", leaseExpiresAt: null } : prev);
+          setFeedback(t("cancelDone"));
+        } else {
+          setFeedback(t("unavailable"));
+        }
       } catch { setFeedback(t("unavailable")); }
       finally {
         setCancelling(false);
@@ -144,6 +149,7 @@ export default function ReadSyncPanel({ enabled }: { enabled: boolean }) {
     </div>
     <div className="flex shrink-0 flex-wrap gap-2 pl-12 lg:pl-0">
       <button type="button" disabled={!enabled || pending || activeRequest} onClick={request}
+        title={activeRequest ? "Permintaan sinkronisasi masih berjalan — klik Cancel request untuk memulai ulang." : undefined}
         className="inline-flex h-9 items-center gap-2 rounded-md bg-ops-accent px-3 text-sm font-medium text-ops-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"><RotateCw className={`size-3.5 ${pending ? "animate-spin" : ""}`} aria-hidden />{t("request")}</button>
       {activeRequest && (
         <button type="button" disabled={cancelling} onClick={cancel}

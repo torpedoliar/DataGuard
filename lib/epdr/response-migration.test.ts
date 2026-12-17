@@ -9,7 +9,8 @@ const dialect = new PgDialect();
 describe("0088 response schema parity", () => {
   it("registers 0088 after the preserved timezone migration", () => {
     const journal = JSON.parse(readFileSync(resolve(process.cwd(), "drizzle/meta/_journal.json"), "utf8"));
-    expect(journal.entries.slice(-2).map((entry: { idx: number; tag: string }) => [entry.idx, entry.tag])).toEqual([
+    const idx87 = journal.entries.findIndex((entry: { idx: number; tag: string }) => entry.idx === 87);
+    expect(journal.entries.slice(idx87, idx87 + 2).map((entry: { idx: number; tag: string }) => [entry.idx, entry.tag])).toEqual([
       [87, "0087_epdr_time_zones"], [88, "0088_epdr_response_bindings"],
     ]);
   });
