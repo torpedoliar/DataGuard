@@ -23,10 +23,21 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+function resolveDatabaseConfig(): pg.ClientConfig {
+  if (process.env.DATABASE_URL) {
+    return { connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 };
+  }
+  const host = process.env.DB_HOST;
+  const user = process.env.DB_USER;
+  const password = process.env.DB_PASSWORD;
+  const database = process.env.DB_NAME;
+  const port = Number(process.env.DB_PORT || 5432);
+  if (!host || !user || !database) fail("DATABASE_URL or DB_HOST/DB_USER/DB_NAME not configured");
+  return { host, port, user, password, database, connectionTimeoutMillis: 5000 };
+}
+
 async function main(): Promise<never> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) fail("DATABASE_URL not configured");
-  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 5000 });
+  const client = new pg.Client(resolveDatabaseConfig());
   try {
     await client.connect();
   } catch {

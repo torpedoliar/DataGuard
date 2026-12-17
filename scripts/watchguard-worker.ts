@@ -39,12 +39,18 @@ export async function runWorker(args: string[], dependencies: WorkerDependencies
     }
   };
   do {
+    let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
     try {
-      // Mark liveness before the read-sync pass: a provider read can take
-      // minutes, and without an early heartbeat the status panel would call an
-      // actively working worker "offline". The end-of-pass write still carries
-      // the real ran/failed outcome.
+      // Mark liveness before the read-sync pass and keep refreshing every 60s
+      // while the pass is running: a provider read of hundreds of endpoints
+      // can take longer than the 5-minute healthcheck staleness window.
       await recordHeartbeat(true, false);
+      if (!runOnce) {
+        heartbeatTimer = setInterval(() => {
+          void recordHeartbeat(true, false);
+        }, LOOP_MS);
+        heartbeatTimer.unref?.();
+      }
       let auxiliaryFailed = false;
       if (!onlyArg || onlyArg === "--only=endpoints") {
         try {
@@ -72,6 +78,8 @@ export async function runWorker(args: string[], dependencies: WorkerDependencies
       console.error(`[watchguard-worker] pass failed (${describeWorkerError(error)})`);
       await recordHeartbeat(false, true);
       if (runOnce) return 1;
+    } finally {
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
     }
     await new Promise((resolve) => setTimeout(resolve, LOOP_MS));
   } while (true);
