@@ -9,13 +9,19 @@
  */
 import { z } from "zod";
 
+const optStr = z.string().nullish().transform((v) => v ?? undefined);
+const optInt = z.number().int().nullish().transform((v) => v ?? undefined);
+const optNum = z.number().nullish().transform((v) => v ?? undefined);
+const optBool = z.boolean().nullish().transform((v) => v ?? undefined);
+const optId = z.union([z.string(), z.number()]).nullish().transform((v) => v ?? undefined);
+
 // ---- Token (OAuth client-credentials) -------------------------------------
 
 export const tokenResponseSchema = z
   .object({
     access_token: z.string(),
-    token_type: z.string().optional(),
-    expires_in: z.number().optional(),
+    token_type: optStr,
+    expires_in: optNum,
   })
   .passthrough();
 
@@ -23,10 +29,10 @@ export const tokenResponseSchema = z
 
 export const accountSchema = z
   .object({
-    id: z.string().optional(),
-    account_id: z.string().optional(),
-    name: z.string().optional(),
-    account_type: z.number().int().optional(),
+    id: optStr,
+    account_id: optStr,
+    name: optStr,
+    account_type: optInt,
   })
   .passthrough();
 
@@ -34,62 +40,62 @@ export const accountSchema = z
 
 export const deviceSchema = z
   .object({
-    device_id: z.string().optional(),
-    host_name: z.string().optional(),
-    ip_address: z.string().optional(),
-    platform_id: z.number().int().optional(),
-    operating_system: z.string().optional(),
-    device_type: z.number().int().optional(),
-    agent_version: z.string().optional(),
-    group_path: z.string().optional(),
-    last_connection: z.string().optional(),
+    device_id: optStr,
+    host_name: optStr,
+    ip_address: optStr,
+    platform_id: optInt,
+    operating_system: optStr,
+    device_type: optInt,
+    agent_version: optStr,
+    group_path: optStr,
+    last_connection: optStr,
   })
   .passthrough();
 
 export const protectionStatusSchema = z
   .object({
-    device_id: z.string().optional(),
-    accumulated_protection_status: z.number().int().optional(),
-    adaptive_defense_status: z.number().int().optional(),
-    file_antivirus_status: z.number().int().optional(),
-    firewall_status: z.number().int().optional(),
-    protection_engine_update_status: z.number().int().optional(),
-    knowledge_catalog_update_status: z.number().int().optional(),
-    reboot_requested: z.boolean().optional(),
-    reinstall_protection_requested: z.boolean().optional(),
-    reinstall_agent_requested: z.boolean().optional(),
+    device_id: optStr,
+    accumulated_protection_status: optInt,
+    adaptive_defense_status: optInt,
+    file_antivirus_status: optInt,
+    firewall_status: optInt,
+    protection_engine_update_status: optInt,
+    knowledge_catalog_update_status: optInt,
+    reboot_requested: optBool,
+    reinstall_protection_requested: optBool,
+    reinstall_agent_requested: optBool,
   })
   .passthrough();
 
 export const unmanagedDeviceSchema = z
   .object({
-    unmanaged_device_id: z.string().optional(),
-    device_id: z.string().optional(),
-    host_name: z.string().optional(),
-    ip_address: z.string().optional(),
-    status: z.number().int().optional(),
+    unmanaged_device_id: optStr,
+    device_id: optStr,
+    host_name: optStr,
+    ip_address: optStr,
+    status: optInt,
     installation_error: z.string().nullable().optional(),
-    last_seen: z.string().optional(),
+    last_seen: optStr,
   })
   .passthrough();
 
 export const managedConfigurationSchema = z
   .object({
-    config_id: z.string().optional(),
-    type: z.number().int().optional(),
-    name: z.string().optional(),
+    config_id: optStr,
+    type: optInt,
+    name: optStr,
   })
   .passthrough();
 
 export const securityEventSchema = z
   .object({
-    device_id: z.string().optional(),
-    host_name: z.string().optional(),
-    event_type: z.number().int().optional(),
-    threat_name: z.string().optional(),
-    file_path: z.string().optional(),
-    md5: z.string().optional(),
-    detected_at: z.string().optional(),
+    device_id: optStr,
+    host_name: optStr,
+    event_type: optInt,
+    threat_name: optStr,
+    file_path: optStr,
+    md5: optStr,
+    detected_at: optStr,
   })
   .passthrough();
 
@@ -101,13 +107,13 @@ export const securityEventSchema = z
  */
 export const taskSchema = z
   .object({
-    id: z.union([z.string(), z.number()]).optional(),
-    task_id: z.union([z.string(), z.number()]).optional(),
-    type: z.number().int().optional(),
-    name: z.string().optional(),
-    task_name: z.string().optional(),
+    id: optId,
+    task_id: optId,
+    type: optInt,
+    name: optStr,
+    task_name: optStr,
     status: z.union([z.number().int(), z.object({}).passthrough()]).nullable().optional(),
-    created_at: z.string().optional(),
+    created_at: optStr,
   })
   .passthrough()
   .transform((task) => ({
@@ -118,12 +124,12 @@ export const taskSchema = z
 
 export const taskJobStatusSchema = z
   .object({
-    job_id: z.string().optional(),
-    device_id: z.string().optional(),
-    status: z.number().int().optional(),
+    job_id: optStr,
+    device_id: optStr,
+    status: optInt,
     affected_items: z.number().int().nullable().optional(),
-    start_time: z.string().optional(),
-    finish_time: z.string().optional(),
+    start_time: optStr,
+    finish_time: optStr,
   })
   .passthrough();
 
@@ -131,21 +137,21 @@ export const taskJobStatusSchema = z
 
 export const threatSyncIncidentSchema = z
   .object({
-    id: z.string().optional(),
-    category: z.string().optional(),
-    type: z.string().optional(),
-    threatScore: z.number().int().optional(),
-    threat_score: z.number().int().optional(),
-    severity: z.string().optional(),
-    status: z.string().optional(),
+    id: optStr,
+    category: optStr,
+    type: optStr,
+    threatScore: optInt,
+    threat_score: optInt,
+    severity: optStr,
+    status: optStr,
     entities: z.union([
       z.array(z.unknown()),
       z.record(z.string(), z.object({}).passthrough()).transform((entities) =>
         Object.entries(entities).map(([entityId, entity]) => ({ ...entity, entityId })),
       ),
-    ]).optional(),
-    recommended_actions: z.array(z.unknown()).optional(),
-    remediated: z.boolean().optional(),
+    ]).nullish().transform((v) => v ?? undefined),
+    recommended_actions: z.array(z.unknown()).nullish().transform((v) => v ?? undefined),
+    remediated: optBool,
   })
   .passthrough()
   .transform((incident) => ({
@@ -155,11 +161,11 @@ export const threatSyncIncidentSchema = z
 
 export const threatSyncActionSchema = z
   .object({
-    id: z.string().optional(),
-    action_id: z.string().optional(),
-    status: z.string().optional(),
-    command: z.string().optional(),
-    entity_id: z.string().optional(),
+    id: optStr,
+    action_id: optStr,
+    status: optStr,
+    command: optStr,
+    entity_id: optStr,
   })
   .passthrough();
 

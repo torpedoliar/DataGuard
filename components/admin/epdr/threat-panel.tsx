@@ -59,42 +59,63 @@ function Trend({ trend, locale }: { trend: TrendDay[]; locale: string }) {
   }
 
   return (
-    <div>
-      <div className="flex h-32 items-end gap-[3px]" role="img" aria-label={t("threats.trend")}>
-        {trend.map((day) => {
-          const dayLabel = new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-          return (
-            <div key={day.date} className="group relative flex h-full flex-1 flex-col justify-end">
-              {day.total > 0 ? (
-                <div className="flex flex-col-reverse overflow-hidden rounded-[2px]" style={{ height: `${(day.total / max) * 100}%` }}>
-                  {THREAT_CATEGORIES.map((c) =>
-                    day.counts[c] > 0 ? (
-                      <div key={c} className={clsx(CATEGORY_FILL[c], "w-full")} style={{ height: `${(day.counts[c] / day.total) * 100}%` }} />
-                    ) : null,
-                  )}
-                </div>
-              ) : (
-                <div className="h-[2px] w-full rounded-full bg-ops-border" />
-              )}
-              <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md border border-ops-border bg-ops-surface px-2.5 py-1.5 text-[12px] text-ops-text opacity-0 shadow-[var(--shadow-overlay)] transition-opacity group-hover:opacity-100">
-                <span className="font-medium tabular-nums">{dayLabel}</span>
-                {day.total === 0 ? (
-                  <span className="block text-ops-muted">—</span>
+    <div className="select-none">
+      <div className="flex gap-2">
+        <div className="flex h-32 w-7 shrink-0 flex-col justify-between text-right font-mono text-[10px] leading-none tabular-nums text-ops-subtle">
+          <span>{max}</span>
+          <span>{Math.round(max / 2)}</span>
+          <span>0</span>
+        </div>
+        <div className="relative flex h-32 min-w-0 flex-1 items-end gap-[3px]" role="img" aria-label={t("threats.trend")}>
+          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+            {[0, 1, 2].map((line) => (
+              <div key={line} className={clsx("w-full border-t", line === 2 ? "border-ops-border" : "border-dashed border-ops-border/65")} />
+            ))}
+          </div>
+          {trend.map((day) => {
+            const dayLabel = new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+            return (
+              <div key={day.date} className="group relative z-[1] flex h-full flex-1 flex-col justify-end rounded-t-[2px] transition-colors hover:bg-ops-surface-raised/60">
+                {day.total > 0 ? (
+                  <div className="flex flex-col-reverse overflow-hidden rounded-t-[2px]" style={{ height: `${Math.max((day.total / max) * 100, 4)}%` }}>
+                    {THREAT_CATEGORIES.map((c) =>
+                      day.counts[c] > 0 ? (
+                        <div key={c} className={clsx(CATEGORY_FILL[c], "w-full")} style={{ height: `${(day.counts[c] / day.total) * 100}%` }} />
+                      ) : null,
+                    )}
+                  </div>
                 ) : (
-                  THREAT_CATEGORIES.filter((c) => day.counts[c] > 0).map((c) => (
-                    <span key={c} className="block text-ops-muted">
-                      {t(`category.${c}`)} <span className="font-medium text-ops-text tabular-nums">{day.counts[c]}</span>
-                    </span>
-                  ))
+                  <div className="h-[2px] w-full rounded-full bg-ops-border/60" />
                 )}
-              </span>
-            </div>
-          );
-        })}
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded border border-ops-border-strong bg-ops-surface/95 px-2.5 py-1.5 text-[11px] text-ops-text opacity-0 shadow-[var(--shadow-overlay)] transition-opacity group-hover:opacity-100">
+                  <span className="font-mono font-semibold tabular-nums">{dayLabel}</span>
+                  {day.total === 0 ? (
+                    <span className="block text-ops-muted">—</span>
+                  ) : (
+                    THREAT_CATEGORIES.filter((c) => day.counts[c] > 0).map((c) => (
+                      <span key={c} className="flex items-center justify-between gap-3 text-ops-muted">
+                        <span>{t(`category.${c}`)}</span>
+                        <span className="font-mono font-semibold text-ops-text tabular-nums">{day.counts[c]}</span>
+                      </span>
+                    ))
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="mt-2 flex justify-between text-[11.5px] tabular-nums text-ops-subtle">
+      <div className="mt-1.5 flex justify-between pl-9 font-mono text-[10px] tabular-nums text-ops-subtle">
         <span>{new Date(`${trend[0]!.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" })}</span>
         <span>{new Date(`${trend[trend.length - 1]!.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" })}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-9">
+        {THREAT_CATEGORIES.map((c) => (
+          <span key={c} className="inline-flex items-center gap-1.5 text-[11px] text-ops-muted">
+            <span className={clsx("size-1.5 rounded-full", CATEGORY_FILL[c])} />
+            {t(`category.${c}`)}
+          </span>
+        ))}
       </div>
     </div>
   );

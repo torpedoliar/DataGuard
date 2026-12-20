@@ -72,12 +72,28 @@ export default function RackLayoutShell({ racks, facilities = [], initialDeviceI
         );
     }
 
+    const roomControls = canEditAppearance && Object.keys(rooms).length > 0 ? (
+        <div className="flex shrink-0 items-center gap-1.5">
+            <select
+                aria-label="Ruangan untuk pengaturan layout"
+                value={layoutRoomId ?? ""}
+                onChange={(event) => setLayoutPick(event.target.value)}
+                className="ops-input h-8 max-w-[160px] px-2 text-xs"
+            >
+                {Object.entries(rooms)
+                    .sort(([, a], [, b]) => (a.name ?? "").localeCompare(b.name ?? ""))
+                    .map(([id, room]) => (
+                        <option key={id} value={id}>{room.name ?? `Room ${id}`}</option>
+                    ))}
+            </select>
+            <ActionButton type="button" variant="secondary" size="sm" disabled={layoutRoomId === null} onClick={() => setLayoutRoom(layoutRoomId)}>
+                Atur layout
+            </ActionButton>
+        </div>
+    ) : null;
+
     return (
-        <div className="space-y-6">
-            {canEditAppearance && Object.keys(rooms).length > 0 && <div className="ops-panel flex flex-col gap-2 p-3 sm:flex-row sm:items-end">
-                <label className="min-w-0 flex-1 text-xs text-ops-muted">Ruangan untuk pengaturan layout<select aria-label="Ruangan untuk pengaturan layout" value={layoutRoomId ?? ""} onChange={(event) => setLayoutPick(event.target.value)} className="ops-input mt-1 block h-9 w-full px-3 text-sm">{Object.entries(rooms).sort(([, a], [, b]) => (a.name ?? "").localeCompare(b.name ?? "")).map(([id, room]) => <option key={id} value={id}>{room.name ?? `Room ${id}`}</option>)}</select></label>
-                <ActionButton type="button" variant="secondary" disabled={layoutRoomId === null} onClick={() => setLayoutRoom(layoutRoomId)}>Atur layout</ActionButton>
-            </div>}
+        <div className="space-y-2.5">
             {layoutRoom !== null && <RoomLayoutEditor roomId={layoutRoom} onClose={() => setLayoutRoom(null)} />}
             <RackFilterBar
                 facilities={facilities}
@@ -88,26 +104,46 @@ export default function RackLayoutShell({ racks, facilities = [], initialDeviceI
                 view={view}
                 onViewChange={changeView}
                 disable3d={noWebgl}
+                extraActions={roomControls}
             />
 
-            <div className="ops-panel p-4">
-                <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <div className="ops-panel flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {categories.map((cat) => (
-                        <div key={cat.id} className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-sm shadow-sm ring-1 ring-black/5" style={{ backgroundColor: cat.color || "#3b82f6" }} />
-                            <span className="text-xs text-ops-muted">{cat.name}</span>
+                        <div key={cat.id} className="flex items-center gap-1.5">
+                            <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: cat.color || "#3b82f6" }} />
+                            <span className="text-[11px] text-ops-muted">{cat.name}</span>
                         </div>
                     ))}
                 </div>
+                {filteredFacilities.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-ops-border/60 pt-1.5 xl:border-t-0 xl:pt-0">
+                        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-ops-subtle">
+                            Cooling / Power:
+                        </span>
+                        {filteredFacilities.map((d) => (
+                            <button
+                                key={d.id}
+                                type="button"
+                                onClick={() => setSelected(d)}
+                                title={`${facilityLabel(d.assetType!, d.facilitySpecs)} · ${d.locationName ?? "Unassigned"} · ${d.floorX == null ? "Unplaced" : `X ${d.floorX} / Z ${d.floorZ} m`}`}
+                                className="inline-flex h-6 items-center gap-1.5 rounded border border-ops-border bg-ops-surface-raised px-2 text-[11px] font-medium text-ops-text transition-colors hover:border-ops-border-strong hover:bg-ops-surface"
+                            >
+                                <span>{d.name}</span>
+                                <span className="font-mono text-[10px] text-ops-subtle">
+                                    {d.floorX == null ? "unplaced" : `${d.floorX}/${d.floorZ}m`}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {noWebgl && (
-                <p className="rounded-md border border-ops-warning/25 bg-ops-warning-soft px-3 py-2.5 text-[13px] text-ops-warning">
+                <p className="rounded border border-ops-warning/25 bg-ops-warning-soft px-3 py-2 text-xs text-ops-warning">
                     3D view needs WebGL, which this browser does not provide. Showing the 2D layout.
                 </p>
             )}
-
-            {filteredFacilities.length > 0 && <section className="space-y-2"><h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Cooling / Power</h2><div className="flex flex-wrap gap-2">{filteredFacilities.map((d) => <button type="button" key={d.id} onClick={() => setSelected(d)} className="rounded-md border border-ops-border bg-ops-surface px-3 py-2 text-left text-sm transition-colors hover:bg-ops-surface-raised"><span className="block font-semibold">{d.name}</span><span className="text-xs text-ops-muted">{facilityLabel(d.assetType!, d.facilitySpecs)} · {d.locationName ?? "Unassigned"} · {d.floorX == null ? "Unplaced" : `X ${d.floorX} / Z ${d.floorZ} m`}</span></button>)}</div></section>}
             {view !== "3d" && Object.entries(rooms).filter(([, room]) => room.layoutMode === "manual").map(([id, room]) => {
                 const assets: LayoutAsset[] = [...racks.filter((r) => r.locationId === Number(id)).map((r) => ({ key: `rack:${r.id}`, name: r.name, kind: "rack" as const, x: r.floorX ?? null, z: r.floorZ ?? null, rotation: r.floorRotation ?? null, width: RACK_W, depth: RACK_D, height: rackHeight(r.totalU), estimated: true })), ...facilities.filter((d) => d.locationId === Number(id)).map((d) => ({ key: `device:${d.id}`, name: d.name, kind: d.assetType ?? "standard", x: d.floorX ?? null, z: d.floorZ ?? null, rotation: d.floorRotation ?? null, ...facilityDimensions({ assetType: d.assetType!, facilitySpecs: d.facilitySpecs ?? null }) }))];
                 return <section key={id} className="ops-panel p-4"><h2 className="mb-2 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Denah · {room.name ?? id}</h2><FloorPlacementPreview assets={assets} width={room.roomWidthM ?? 10} depth={room.roomDepthM ?? 8} floorPlanPath={room.floorPlanPath} /></section>;

@@ -199,6 +199,10 @@ describe("detection publication revisions (mock DB only)", () => {
     } });
     await detect();
     expect(values).toHaveBeenCalledWith(expect.objectContaining({ source: "threatsync", status: outcome, accountRevision: 1, credentialRevision: 1, window: "threatsync_7d" }));
+    const detectionUpdates = mocks.execute.mock.calls.filter((call) =>
+      new PgDialect().sqlToQuery(call[0]).sql.includes("last_detection_sync_at"),
+    );
+    expect(detectionUpdates).toHaveLength(outcome === "completed" ? 1 : 0);
   });
 
   it("registers migration 0080 without manufacturing legacy completeness", () => {

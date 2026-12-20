@@ -11,7 +11,7 @@ export default function DataToolbar({
   return (
     <div
       className={clsx(
-        "flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between",
+        "ops-panel flex flex-col gap-2 px-3 py-2 lg:flex-row lg:items-center lg:justify-between",
         className,
       )}
     >

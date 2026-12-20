@@ -16,38 +16,38 @@
  * (bg-ops-*, text-ops-*, border-ops-*), never raw palette classes.
  */
 @theme {
-  --color-primary: #0e7f6e;
-  --color-primary-light: #13937f;
-  --color-success: #1a7f4b;
-  --color-warning: #a35f00;
-  --color-error: #c4302b;
+  --color-primary: #2563eb;
+  --color-primary-light: #3b82f6;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
 
   /* legacy alias — kept for global CSS selectors */
-  --color-background: #f6f7f9;
+  --color-background: #f4f5f7;
   --color-surface: #ffffff;
   --color-card: #ffffff;
-  --color-border: #e3e6eb;
-  --color-foreground: #0e1116;
-  --color-muted: #5b6472;
+  --color-border: #d8dde6;
+  --color-foreground: #141821;
+  --color-muted: #556070;
 
-  --color-ops-bg: #f6f7f9;
+  --color-ops-bg: #f4f5f7;
   --color-ops-surface: #ffffff;
-  --color-ops-surface-raised: #f1f3f6;
-  --color-ops-surface-sunken: #eceff3;
-  --color-ops-border: #e3e6eb;
-  --color-ops-border-strong: #cdd2da;
-  --color-ops-muted: #5b6472;
-  --color-ops-subtle: #636d7b;
-  --color-ops-text: #0e1116;
-  --color-ops-accent: #0e7f6e;
-  --color-ops-accent-hover: #0b6b5d;
+  --color-ops-surface-raised: #f8f9fb;
+  --color-ops-surface-sunken: #eef0f4;
+  --color-ops-border: #d8dde6;
+  --color-ops-border-strong: #b8c1d0;
+  --color-ops-muted: #556070;
+  --color-ops-subtle: #6e788a;
+  --color-ops-text: #141821;
+  --color-ops-accent: #2563eb;
+  --color-ops-accent-hover: #1d4ed8;
   --color-ops-accent-fg: #ffffff;
   --color-ops-status-fg: #ffffff;
-  --color-ops-info: #2f5fb3;
-  --color-ops-success: #1a7f4b;
-  --color-ops-warning: #a35f00;
-  --color-ops-orange: #b9480f;
-  --color-ops-danger: #c4302b;
+  --color-ops-info: #2563eb;
+  --color-ops-success: #15803d;
+  --color-ops-warning: #b45309;
+  --color-ops-orange: #c2410c;
+  --color-ops-danger: #dc2626;
 
   /* soft fills for badges, icon chips and inline notices */
   --color-ops-accent-soft: color-mix(in srgb, var(--color-ops-accent) 10%, transparent);
@@ -62,14 +62,14 @@
   --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1rem;
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
 
-  --shadow-overlay: 0 1px 0 rgb(14 17 22 / 0.04), 0 12px 32px -8px rgb(14 17 22 / 0.18), 0 4px 12px -4px rgb(14 17 22 / 0.08);
-  --shadow-raised: 0 1px 2px rgb(14 17 22 / 0.05);
+  --shadow-overlay: 0 1px 0 rgb(14 17 22 / 0.04), 0 10px 28px -8px rgb(14 17 22 / 0.16), 0 2px 8px -2px rgb(14 17 22 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.04);
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
@@ -90,49 +90,49 @@
 
 /* dark token overrides — html.dark swaps every token-aware utility */
 .dark {
-  --color-primary: #3cc4a8;
-  --color-primary-light: #5fd3bb;
+  --color-primary: #3b82f6;
+  --color-primary-light: #60a5fa;
 
   /* legacy dark overrides — kept for global CSS selectors */
-  --color-background: #0b0d10;
-  --color-surface: #111418;
-  --color-card: #111418;
-  --color-border: #232830;
-  --color-foreground: #e6e8eb;
-  --color-muted: #8b93a1;
+  --color-background: #0e1014;
+  --color-surface: #14171d;
+  --color-card: #14171d;
+  --color-border: #252a34;
+  --color-foreground: #e6e9ef;
+  --color-muted: #8b93a4;
 
-  --color-success: #3fb27f;
-  --color-warning: #d9a03f;
-  --color-error: #e5615a;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
 
-  --color-ops-bg: #0b0d10;
-  --color-ops-surface: #111418;
-  --color-ops-surface-raised: #171b21;
-  --color-ops-surface-sunken: #0e1013;
-  --color-ops-border: #232830;
-  --color-ops-border-strong: #2f353f;
-  --color-ops-muted: #8b93a1;
-  --color-ops-subtle: #7b8491;
-  --color-ops-text: #e6e8eb;
-  --color-ops-accent: #3cc4a8;
-  --color-ops-accent-hover: #5fd3bb;
-  --color-ops-accent-fg: #06201b;
-  --color-ops-status-fg: #0b0d10;
-  --color-ops-info: #6b9be6;
-  --color-ops-success: #3fb27f;
-  --color-ops-warning: #d9a03f;
-  --color-ops-orange: #e07b45;
-  --color-ops-danger: #e5615a;
+  --color-ops-bg: #0e1014;
+  --color-ops-surface: #14171d;
+  --color-ops-surface-raised: #1a1e26;
+  --color-ops-surface-sunken: #0a0c0f;
+  --color-ops-border: #252a34;
+  --color-ops-border-strong: #343b49;
+  --color-ops-muted: #8b93a4;
+  --color-ops-subtle: #697184;
+  --color-ops-text: #e6e9ef;
+  --color-ops-accent: #3b82f6;
+  --color-ops-accent-hover: #60a5fa;
+  --color-ops-accent-fg: #ffffff;
+  --color-ops-status-fg: #0e1014;
+  --color-ops-info: #60a5fa;
+  --color-ops-success: #34d399;
+  --color-ops-warning: #fbbf24;
+  --color-ops-orange: #fb923c;
+  --color-ops-danger: #f87171;
 
   --color-ops-accent-soft: color-mix(in srgb, var(--color-ops-accent) 13%, transparent);
   --color-ops-info-soft: color-mix(in srgb, var(--color-ops-info) 14%, transparent);
-  --color-ops-success-soft: color-mix(in srgb, var(--color-ops-success) 14%, transparent);
+  --color-ops-success-soft: color-mix(in srgb, var(--color-ops-success) 13%, transparent);
   --color-ops-warning-soft: color-mix(in srgb, var(--color-ops-warning) 14%, transparent);
   --color-ops-orange-soft: color-mix(in srgb, var(--color-ops-orange) 14%, transparent);
   --color-ops-danger-soft: color-mix(in srgb, var(--color-ops-danger) 14%, transparent);
 
-  --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 4px 12px -4px rgb(0 0 0 / 0.4);
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.05), 0 16px 36px -8px rgb(0 0 0 / 0.65);
+  --shadow-raised: none;
 }
 
 /* ===== MOTION ===== */
@@ -218,11 +218,6 @@ body {
   font-family: var(--font-body);
   font-feature-settings: "cv11", "ss01";
   background-color: var(--color-ops-bg);
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--color-ops-border) 32%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-ops-border) 32%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-attachment: fixed;
   color: var(--color-ops-text);
   text-rendering: optimizeLegibility;
 }
@@ -354,6 +349,21 @@ th {
   background: var(--color-ops-surface-raised);
   border: 1px solid var(--color-ops-border);
   border-radius: var(--radius-lg);
+}
+
+.ops-logo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: #ffffff;
+  padding: 2px 6px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.dark .ops-logo-chip {
+  background: #f1f5f9;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 .ops-input {

@@ -22,51 +22,38 @@ export default async function RackPage({ searchParams }: { searchParams: Promise
     const { getCategories } = await import("@/actions/master-data");
     const categories = await getCategories();
 
-    const kpis: { label: string; value: number; icon: typeof Server; tone: "info" | "success" | "accent" }[] = stats ? [
-        { label: "Total devices", value: stats.totalDevices, icon: Server, tone: "info" },
-        { label: "In rack positions", value: stats.devicesWithRack, icon: Network, tone: "success" },
-        { label: "Zones", value: stats.devicesByZone.length, icon: PieChart, tone: "accent" },
+    const kpis: { label: string; value: number; dot: string }[] = stats ? [
+        { label: "devices", value: stats.totalDevices, dot: "bg-ops-info" },
+        { label: "in rack", value: stats.devicesWithRack, dot: "bg-ops-success" },
+        { label: "zones", value: stats.devicesByZone.length, dot: "bg-ops-accent" },
     ] : [];
-    const toneClass: Record<"info" | "success" | "accent", string> = {
-        info: "bg-ops-info-soft text-ops-info",
-        success: "bg-ops-success-soft text-ops-success",
-        accent: "bg-ops-accent-soft text-ops-accent",
-    };
 
     return (
         <>
         <OfflineBanner />
-        <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 pb-20 lg:px-8">
+        <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3 px-4 py-4 pb-20 lg:px-6">
             <PageHeader
                 eyebrow="Admin / Infrastructure"
                 title="Rack layout"
                 description={session.activeSiteName ? `Visual overview of device positions in ${session.activeSiteName}.` : "Visual overview of device positions in racks."}
                 actions={
-                    <ActionButton href="/admin" variant="secondary" icon={<Server className="size-4" />}>
-                        Manage devices
-                    </ActionButton>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {kpis.map((kpi) => (
+                            <span
+                                key={kpi.label}
+                                className="inline-flex h-7 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted"
+                            >
+                                <span aria-hidden className={`size-1.5 rounded-full ${kpi.dot}`} />
+                                <span className="font-mono font-semibold tabular-nums text-ops-text">{kpi.value}</span>
+                                <span>{kpi.label}</span>
+                            </span>
+                        ))}
+                        <ActionButton href="/admin" variant="secondary" size="sm" icon={<Server className="size-3.5" />}>
+                            Manage devices
+                        </ActionButton>
+                    </div>
                 }
             />
-
-            {/* KPI cards */}
-            {kpis.length > 0 && (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    {kpis.map((kpi) => {
-                        const Icon = kpi.icon;
-                        return (
-                            <div key={kpi.label} className="ops-panel flex items-center gap-3 p-4">
-                                <div className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${toneClass[kpi.tone]}`}>
-                                    <Icon className="size-5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-[13px] text-ops-muted">{kpi.label}</p>
-                                    <p className="text-2xl font-semibold tabular-nums leading-tight text-ops-text">{kpi.value}</p>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
 
             {/* Rack layout visualization */}
             <RackLayoutShell initialDeviceId={initialDeviceId} facilities={facilities} racks={racks} categories={categories} rooms={rooms} canEditAppearance={canEditAppearance} siteName={session.activeSiteName ?? ""} />

@@ -13,7 +13,7 @@ export default async function EpdrLayout({ children }: { children: ReactNode }) 
   if (!await requireSiteAccess(session.activeSiteId)) redirect("/select-site");
   const zone = await loadEpdrDisplayTimeZone(session.userId, session.activeSiteId);
   return <EpdrTimeZoneProvider key={session.activeSiteId} initialTimeZone={zone.personalTimeZone} siteTimeZone={zone.siteTimeZone}>
-    <div className="mx-auto flex w-full max-w-[1600px] justify-end px-4 pt-4 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] justify-end px-4 pt-3 lg:px-6">
       <TimeZoneSelector />
     </div>
     {children}

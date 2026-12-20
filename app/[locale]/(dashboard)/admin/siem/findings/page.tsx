@@ -1,5 +1,7 @@
+import { getAssignableIncidentUsers } from "@/actions/incidents";
 import { getSiemFindings, type SiemFindingListFilters } from "@/actions/siem-findings";
 import SiemFindingTable from "@/components/admin/siem-finding-table";
+import SiemNav from "@/components/admin/siem-nav";
 import ActionButton from "@/components/ui/action-button";
 import DataToolbar from "@/components/ui/data-toolbar";
 import EmptyState from "@/components/ui/empty-state";
@@ -44,41 +46,78 @@ export default async function SiemFindingsPage({
   const highlightId = highlightParam ? Number(highlightParam) || undefined : undefined;
   const siteParam = firstParam(params.site);
   const siteOverride = siteParam ? Number(siteParam) || undefined : undefined;
-  const data = await getSiemFindings(filters, siteOverride);
+  const [data, assignableUsers] = await Promise.all([
+    getSiemFindings(filters, siteOverride),
+    getAssignableIncidentUsers(),
+  ]);
+
+  const findings = data.findings;
+  const openCount = findings.filter((f) => f.status === "Open").length;
+  const criticalHighCount = findings.filter(
+    (f) => (f.severity === "Critical" || f.severity === "High") && f.status !== "Resolved",
+  ).length;
+  const escalatedCount = findings.filter((f) => f.createdIncidentId !== null).length;
+  const unmappedCount = findings.filter((f) => f.deviceId === null).length;
 
   return (
     <>
       <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 pb-20 lg:px-8">
+      <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 pb-20 lg:px-6">
         <PageHeader
-          eyebrow="Admin / SIEM"
-          title="SIEM findings"
-          description="Rule-engine findings generated from parsed syslog events. Incident creation remains blocked until source maps to a device."
-          actions={<ActionButton href="/admin/siem/events" variant="secondary">Event Explorer</ActionButton>}
+          eyebrow="Security / SIEM"
+          title="SIEM findings & incidents"
+          description="Rule-engine detections from parsed syslog events. Escalate mapped findings into remediation incidents."
+          actions={<ActionButton href="/admin/incidents" variant="secondary" size="sm">Incident Center</ActionButton>}
         />
+        <SiemNav />
+
+        {/* Flush 4-cell summary strip */}
+        {!data.message && (
+          <section className="ops-panel grid grid-cols-2 divide-x divide-y divide-ops-border overflow-hidden lg:grid-cols-4 lg:divide-y-0">
+            {[
+              { label: "Open Findings", value: openCount, dot: openCount > 0 ? "bg-ops-info" : "bg-ops-success" },
+              { label: "Critical & High", value: criticalHighCount, dot: criticalHighCount > 0 ? "bg-ops-danger" : "bg-ops-success" },
+              { label: "Linked Incidents", value: escalatedCount, dot: "bg-ops-accent" },
+              { label: "Unmapped Sources", value: unmappedCount, dot: unmappedCount > 0 ? "bg-ops-warning" : "bg-ops-subtle" },
+            ].map((item) => (
+              <div key={item.label} className="px-4 py-3">
+                <div className="flex items-center gap-1.5">
+                  <span aria-hidden className={`size-1.5 rounded-full ${item.dot}`} />
+                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-ops-muted">{item.label}</span>
+                </div>
+                <p className="mt-1.5 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </section>
+        )}
 
         <DataToolbar>
           <form className="flex w-full flex-wrap items-center gap-2" action="/admin/siem/findings">
-            <div className="flex items-center gap-2 text-xs font-medium text-ops-muted">
-              <Filter className="size-4" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ops-muted">
+              <Filter className="size-3.5" />
               Filters
             </div>
-            <select name="status" defaultValue={filters.status ?? ""} className="ops-input h-9 min-w-40 px-3 text-sm">
+            <select name="status" defaultValue={filters.status ?? ""} className="ops-input h-8 min-w-36 px-2.5 text-xs">
               <option value="">All status</option>
               {siemFindingStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
-            <select name="severity" defaultValue={filters.severity ?? ""} className="ops-input h-9 min-w-40 px-3 text-sm">
+            <select name="severity" defaultValue={filters.severity ?? ""} className="ops-input h-8 min-w-36 px-2.5 text-xs">
               <option value="">All severity</option>
               {incidentSeverities.map((severity) => <option key={severity} value={severity}>{severity}</option>)}
             </select>
-            <ActionButton type="submit" size="sm" icon={<ShieldAlert className="size-4" />}>Filter</ActionButton>
+            <ActionButton type="submit" size="sm" icon={<ShieldAlert className="size-3.5" />}>Filter</ActionButton>
             {(filters.status || filters.severity) && <ActionButton href="/admin/siem/findings" variant="ghost" size="sm">Reset</ActionButton>}
+            <span className="ml-auto font-mono text-[11px] tabular-nums text-ops-subtle">
+              {findings.length} {findings.length === 1 ? "finding" : "findings"}
+            </span>
           </form>
         </DataToolbar>
 
         {"message" in data && data.message ? (
-          <div className="rounded-md border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-[13px] text-ops-danger">{data.message}</div>
-        ) : data.findings.length === 0 ? (
+          <div className="rounded border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-xs text-ops-danger">{data.message}</div>
+        ) : findings.length === 0 ? (
           <EmptyState
             icon={<ShieldCheck className="size-5" />}
             title="No SIEM findings"
@@ -92,7 +131,7 @@ export default async function SiemFindingsPage({
             }
           />
         ) : (
-          <SiemFindingTable findings={data.findings} highlightId={highlightId} />
+          <SiemFindingTable findings={findings} users={assignableUsers} highlightId={highlightId} />
         )}
       </main>
     <BottomNav />

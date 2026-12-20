@@ -26,7 +26,7 @@ type Brand = {
 type SortKey = "name" | "createdAt";
 type SortDir = "asc" | "desc";
 
-const fieldClass = "ops-input h-9 px-3 text-sm";
+const fieldClass = "ops-input h-8 px-2.5 text-xs";
 
 export default function BrandTable({ brands }: { brands: Brand[] }) {
   const [, startTransition] = useTransition();
@@ -120,10 +120,10 @@ export default function BrandTable({ brands }: { brands: Brand[] }) {
                   <td className="whitespace-nowrap px-5 py-3 font-semibold text-ops-text">{brand.name}</td>
                   <td className="whitespace-nowrap px-5 py-3">
                     {brand.logoPath ? (
-                      <div className="flex h-8 w-20 items-center justify-center overflow-hidden rounded-md border border-ops-border bg-ops-surface-raised p-1">
+                      <span className="ops-logo-chip h-7 w-20">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={brand.logoPath} alt={brand.name} className="max-h-full max-w-full object-contain" />
-                      </div>
+                        <img src={brand.logoPath} alt={brand.name} className="max-h-5 max-w-[68px] object-contain" />
+                      </span>
                     ) : (
                       <span className="text-xs italic text-ops-muted">No logo</span>
                     )}

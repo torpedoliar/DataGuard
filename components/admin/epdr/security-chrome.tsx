@@ -136,20 +136,20 @@ export async function FreshnessWarning({ context, locale }: { context: EpdrSecur
 }
 
 const bannerTone = {
-  neutral: "border-ops-border bg-ops-surface text-ops-muted",
-  info: "border-ops-info/25 bg-ops-info-soft text-ops-info",
-  warning: "border-ops-warning/25 bg-ops-warning-soft text-ops-warning",
-  danger: "border-ops-danger/25 bg-ops-danger-soft text-ops-danger",
+  neutral: "border-ops-border border-l-2 border-l-ops-subtle bg-ops-surface text-ops-muted",
+  info: "border-ops-border border-l-2 border-l-ops-info bg-ops-info-soft/50 text-ops-info",
+  warning: "border-ops-border border-l-2 border-l-ops-warning bg-ops-warning-soft/50 text-ops-warning",
+  danger: "border-ops-border border-l-2 border-l-ops-danger bg-ops-danger-soft/50 text-ops-danger",
 } as const;
 
 function GateBanner({ tone, icon, title, body, action }: { tone: keyof typeof bannerTone; icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }) {
   return (
-    <div role="status" className={clsx("flex flex-col gap-3 rounded-lg border px-4 py-3.5 sm:flex-row sm:items-center", bannerTone[tone])}>
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+    <div role="status" className={clsx("flex flex-col gap-3 rounded border px-3.5 py-2.5 sm:flex-row sm:items-center", bannerTone[tone])}>
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
         <span className="mt-0.5 [&_svg]:size-4" aria-hidden>{icon}</span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-ops-text">{title}</p>
-          <p className="mt-0.5 text-[13px] text-ops-muted">{body}</p>
+          <p className="text-[13px] font-semibold text-ops-text">{title}</p>
+          <p className="mt-0.5 text-xs text-ops-muted">{body}</p>
         </div>
       </div>
       {action}

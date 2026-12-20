@@ -47,13 +47,13 @@ export default function IncidentTable({ incidents }: { incidents: IncidentRow[] 
       <DataTable className="whitespace-nowrap">
         <DataTableHead>
           <tr>
-            <th className="px-4 py-3">Incident</th>
-            <th className="px-4 py-3">Device</th>
-            <th className="px-4 py-3">Severity</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Assignee</th>
-            <th className="px-4 py-3">Due</th>
-            <th className="px-4 py-3 text-right">Action</th>
+            <th>Incident</th>
+            <th>Device</th>
+            <th>Severity</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Due</th>
+            <th className="text-right">Action</th>
           </tr>
         </DataTableHead>
         <DataTableBody>
@@ -64,32 +64,37 @@ export default function IncidentTable({ incidents }: { incidents: IncidentRow[] 
               description="Change filters or wait for checklist Warning and Error items to create incidents."
             />
           ) : incidents.map((incident) => (
-            <tr key={incident.id} className="transition-colors hover:bg-ops-surface">
-              <td className="px-4 py-3">
-                <div className="font-semibold text-ops-text">#{incident.id} {incident.title}</div>
-                {incident.isRecurring && (
-                  <div className="mt-1 text-xs font-medium text-ops-danger">Recurring issue</div>
-                )}
+            <tr key={incident.id} className="transition-colors">
+              <td>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-ops-subtle">#{incident.id}</span>
+                  <span className="max-w-[360px] truncate font-medium text-ops-text">{incident.title}</span>
+                  {incident.isRecurring && (
+                    <span className="inline-flex items-center rounded border border-ops-warning/25 bg-ops-warning-soft px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-ops-warning">
+                      Recurring
+                    </span>
+                  )}
+                </div>
               </td>
-              <td className="px-4 py-3 text-muted">{getIncidentTargetLabel({ deviceName: incident.deviceName, epdrHostName: incident.epdrHostName })}</td>
-              <td className="px-4 py-3">
+              <td className="text-xs text-ops-muted">{getIncidentTargetLabel({ deviceName: incident.deviceName, epdrHostName: incident.epdrHostName })}</td>
+              <td>
                 <StatusBadge tone={getIncidentSeverityTone(incident.severity)} dot>
                   {incident.severity}
                 </StatusBadge>
               </td>
-              <td className="px-4 py-3">
+              <td>
                 <StatusBadge tone={getIncidentStatusTone(incident.status)}>{incident.status}</StatusBadge>
               </td>
-              <td className="px-4 py-3 text-ops-muted">{incident.assignee ?? "Unassigned"}</td>
-              <td className="px-4 py-3">
-                <StatusBadge tone={getDueTone(incident.dueDate, incident.status)}>
+              <td className="text-xs text-ops-muted">{incident.assignee ?? "Unassigned"}</td>
+              <td>
+                <StatusBadge tone={getDueTone(incident.dueDate, incident.status)} className="font-mono">
                   {formatDueDate(incident.dueDate)}
                 </StatusBadge>
               </td>
-              <td className="px-4 py-3 text-right">
+              <td className="text-right">
                 <Link
                   href={`/admin/incidents/${incident.id}`}
-                  className="inline-flex h-8 items-center justify-center rounded-md border border-ops-border bg-ops-surface px-3 text-xs font-semibold text-ops-accent transition-colors hover:border-ops-accent/50"
+                  className="inline-flex h-7 items-center justify-center rounded border border-ops-border bg-ops-surface px-2.5 text-xs font-medium text-ops-accent transition-colors hover:border-ops-accent/50 hover:bg-ops-surface-raised"
                 >
                   Open
                 </Link>

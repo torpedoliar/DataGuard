@@ -219,18 +219,26 @@ export async function syncEndpoints(deps: EndpointSyncDeps): Promise<SyncSummary
     }
 
     // Unmanaged devices are a separate inventory (best-effort, page-safely).
+    // A missing unmanaged scope or transient failure here must not freeze
+    // managed endpoint freshness when devices & protection status succeeded.
     let unmanagedCount = 0;
+    let unmanagedWarning: string | undefined;
     try {
       unmanaged = await deps.listUnmanagedDevices();
       unmanagedCount = await deps.upsertUnmanaged(deps.connectionId, deps.siteId, unmanaged);
     } catch (error) {
-      partial = true;
-      errors.push(`unmanaged:${syncErrorCode(error)}`);
+      unmanagedWarning = `unmanaged:${syncErrorCode(error)}`;
     }
 
     const status = partial ? "partial" : "ok";
     const message = partial ? errors.join("; ") : undefined;
-    await deps.recordSyncRun("endpoints", status, { seen: upserted, removed, unmanaged: unmanagedCount }, message);
+    const stats = {
+      seen: upserted,
+      removed,
+      unmanaged: unmanagedCount,
+      ...(unmanagedWarning ? { unmanagedError: unmanagedWarning } : {}),
+    };
+    await deps.recordSyncRun("endpoints", status, stats, message);
     await deps.touchConnection(deps.connectionId, message);
 
     return { status, seen: merged.length, upserted, removed, unmanaged: unmanagedCount, ...(message ? { error: message } : {}) };

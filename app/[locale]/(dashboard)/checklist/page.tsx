@@ -1,5 +1,6 @@
 import { getDashboardStats } from "@/actions/dashboard";
 import ActionButton from "@/components/ui/action-button";
+import { OpsAreaChart, OpsSparkline } from "@/components/ui/ops-charts";
 import StatusBadge from "@/components/ui/status-badge";
 import {
   getChecklistStatusTone,
@@ -30,74 +31,60 @@ export default async function ChecklistPage() {
   const todayIso = new Date().toISOString().split('T')[0];
   const totalDevices = stats.totalDevices;
   const totalChecked = stats.checkedToday;
+  const remainingToday = Math.max(totalDevices - totalChecked, 0);
+  const activeCategoryCount = stats.categoryStats.filter((c) => c.total > 0).length;
   const incidentPressure = stats.incidentStats.critical + stats.incidentStats.overdue;
 
   return (
     <>
       <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 py-6 pb-24 md:pb-10 lg:px-8" suppressHydrationWarning>
-      {/* Header: title + the page's primary actions (was a sticky bar that covered content) */}
-      <section className="flex animate-enter flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 pb-24 md:pb-8 lg:px-6" suppressHydrationWarning>
+      {/* Compact Header */}
+      <section className="flex animate-enter flex-col gap-2.5 border-b border-ops-border/70 pb-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ops-text sm:text-[28px]">
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-ops-text sm:text-[20px]">
             Operations overview
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ops-muted">
+          <p className="mt-0.5 max-w-2xl text-[12.5px] text-ops-muted">
             Audit completion, incident pressure, and recent device activity for the active site.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ActionButton href="/audit/scan" variant="secondary" icon={<QrCode />}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ActionButton href="/audit/scan" variant="secondary" size="sm" icon={<QrCode />}>
             Scan QR
           </ActionButton>
-          <ActionButton href="/grid" variant="secondary" icon={<Grid3X3 />}>
+          <ActionButton href="/grid" variant="secondary" size="sm" icon={<Grid3X3 />}>
             Audit grid
           </ActionButton>
-          <ActionButton href="/audit/new" icon={<ClipboardCheck />}>
+          <ActionButton href="/audit/new" size="sm" icon={<ClipboardCheck />}>
             {stats.overallCompletion > 0 ? "Continue audit" : "Start audit"}
           </ActionButton>
         </div>
       </section>
 
-      {/* Hero: today's progress */}
-      <section className="ops-panel animate-enter overflow-hidden">
-        <div className="flex flex-col gap-6 p-5 md:flex-row md:items-center md:gap-8 md:p-6">
-          <div className="relative flex size-36 shrink-0 items-center justify-center self-center md:self-auto">
-            <CircularProgress value={stats.overallCompletion} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[32px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{stats.overallCompletion}%</span>
-              <span className="mt-1 text-xs text-ops-muted">complete</span>
-            </div>
+      {/* Flush 5-Cell High-Density KPI Metric Strip */}
+      <section className="ops-panel animate-enter grid grid-cols-1 divide-y divide-ops-border overflow-hidden sm:grid-cols-2 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+        <div className="flex flex-col justify-between p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] font-medium uppercase tracking-[0.04em] text-ops-muted">Today&apos;s audit</span>
+            <StatusBadge tone={stats.overallCompletion >= 90 ? "success" : "accent"} dot>
+              {stats.overallCompletion}%
+            </StatusBadge>
           </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-ops-muted">Today&apos;s audit</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ops-text">
-              <span className="tabular-nums">{totalChecked}</span>
-              <span className="text-ops-subtle"> / </span>
-              <span className="tabular-nums">{totalDevices}</span> devices checked
-            </h2>
-            <p className="mt-1 text-sm text-ops-muted">
-              Across {stats.categoryStats.length} {stats.categoryStats.length === 1 ? "category" : "categories"} in the active site.
-            </p>
-            <div className="mt-4 h-1.5 max-w-md overflow-hidden rounded-full bg-ops-surface-raised">
-              <div
-                className="h-full rounded-full bg-ops-accent transition-[width] duration-700 ease-out"
-                style={{ width: `${Math.min(stats.overallCompletion, 100)}%` }}
-              />
-            </div>
+          <div className="mt-2 flex items-baseline gap-1 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">
+            <span>{totalChecked}</span>
+            <span className="text-sm font-normal text-ops-subtle">/ {totalDevices}</span>
           </div>
-
-          <dl className="grid shrink-0 grid-cols-3 divide-x divide-ops-border overflow-hidden rounded-lg border border-ops-border md:w-80">
-            <HeroStat label="Checked" value={totalChecked} />
-            <HeroStat label="Remaining" value={Math.max(totalDevices - totalChecked, 0)} />
-            <HeroStat label="Categories" value={stats.categoryStats.filter((c) => c.total > 0).length} />
-          </dl>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-ops-surface-raised">
+            <div
+              className="h-full rounded-full bg-ops-accent transition-[width] duration-700 ease-out"
+              style={{ width: `${Math.min(stats.overallCompletion, 100)}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] tabular-nums text-ops-muted">
+            {remainingToday} remaining · {activeCategoryCount} {activeCategoryCount === 1 ? "category" : "categories"}
+          </p>
         </div>
-      </section>
-
-      {/* KPI row */}
-      <section className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           index={0}
           href="/grid"
@@ -140,31 +127,62 @@ export default async function ChecklistPage() {
       </section>
 
       {/* Analytics */}
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="ops-panel p-5">
-          <div className="mb-4">
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Audit progress</h3>
-            <p className="mt-0.5 text-[13px] text-ops-muted">Device coverage over the last 7 days</p>
+      <section className="grid grid-cols-1 gap-3.5 xl:grid-cols-3">
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Audit progress</h3>
+              <p className="mt-0.5 text-xs text-ops-muted">Device coverage over the last 7 days</p>
+            </div>
+            <StatusBadge tone={stats.overallCompletion >= 90 ? "success" : "accent"} className="font-mono">
+              {stats.overallCompletion}% today
+            </StatusBadge>
           </div>
-          <LineChart
-            data={stats.dailyCompletion.map((d) => ({ label: formatShortDate(d.date), value: d.percentage }))}
-            color="var(--color-ops-accent)"
+          <OpsAreaChart
+            unit="percent"
+            yMaxOverride={100}
+            height={148}
+            showLegend={false}
+            ariaLabel="Audit progress over last 7 days"
+            labels={stats.dailyCompletion.map((d) => formatShortDate(d.date))}
+            series={[
+              {
+                key: "coverage",
+                label: "Coverage",
+                color: "var(--color-ops-accent)",
+                values: stats.dailyCompletion.map((d) => d.percentage),
+              },
+            ]}
           />
         </div>
 
-        <div className="ops-panel p-5">
-          <div className="mb-4">
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Incident pressure</h3>
-            <p className="mt-0.5 text-[13px] text-ops-muted">New incidents by severity over the last 7 days</p>
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Incident pressure</h3>
+              <p className="mt-0.5 text-xs text-ops-muted">New incidents by severity over the last 7 days</p>
+            </div>
+            <StatusBadge tone={incidentPressure > 0 ? "danger" : "success"} className="font-mono">
+              {incidentPressure} active
+            </StatusBadge>
           </div>
-          <MultiLineChart data={stats.incidentTrend} />
+          <OpsAreaChart
+            height={148}
+            ariaLabel="Incident pressure by severity over last 7 days"
+            labels={stats.incidentTrend.map((d) => formatShortDate(d.date))}
+            series={[
+              { key: "Critical", label: "Critical", color: "var(--color-ops-danger)", values: stats.incidentTrend.map((d) => d.Critical) },
+              { key: "High", label: "High", color: "var(--color-ops-orange)", values: stats.incidentTrend.map((d) => d.High) },
+              { key: "Medium", label: "Medium", color: "var(--color-ops-warning)", values: stats.incidentTrend.map((d) => d.Medium) },
+            ]}
+          />
         </div>
 
-        <div className="ops-panel p-5">
-          <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Recent activity</h3>
-              <p className="mt-0.5 text-[13px] text-ops-muted">Latest checklist entries</p>
+              <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Recent activity</h3>
+              <p className="mt-0.5 text-xs text-ops-muted">Latest checklist entries</p>
             </div>
             <Activity className="size-4 text-ops-subtle" />
           </div>
@@ -209,65 +227,65 @@ export default async function ChecklistPage() {
       </section>
 
       {/* Operations */}
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="ops-panel p-5">
-          <div className="mb-5">
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Progress by category</h3>
-            <p className="mt-0.5 text-[13px] text-ops-muted">Category completion for today</p>
+      <section className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
+        <div className="ops-panel p-4">
+          <div className="mb-3">
+            <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Progress by category</h3>
+            <p className="mt-0.5 text-xs text-ops-muted">Category completion for today</p>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {stats.categoryStats.map((category) => (
               <CategoryRow key={category.id} category={category} />
             ))}
             {stats.categoryStats.length === 0 && (
-              <div className="rounded-lg border border-dashed border-ops-border px-6 py-10 text-center text-sm text-ops-muted">
+              <div className="rounded border border-dashed border-ops-border px-4 py-8 text-center text-xs text-ops-muted">
                 No categories configured for this site.
               </div>
             )}
           </div>
         </div>
 
-        <div className="ops-panel p-5">
-          <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Recent incidents</h3>
-              <p className="mt-0.5 text-[13px] text-ops-muted">Open issues needing attention</p>
+              <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Recent incidents</h3>
+              <p className="mt-0.5 text-xs text-ops-muted">Open issues needing attention</p>
             </div>
             <ShieldAlert className="size-4 text-ops-subtle" />
           </div>
           {stats.recentIncidents.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-ops-border px-6 py-10 text-center text-sm text-ops-muted">
+            <div className="rounded border border-dashed border-ops-border px-4 py-8 text-center text-xs text-ops-muted">
               No open incidents.
             </div>
           ) : (
             <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse">
+            <table className="w-full min-w-[500px] border-collapse">
               <thead className="bg-transparent">
-                <tr className="border-b border-ops-border text-left text-xs text-ops-muted">
-                  <th className="pb-3 font-medium">Title</th>
-                  <th className="pb-3 font-medium">Severity</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 font-medium text-right">Last Seen</th>
+                <tr className="border-b border-ops-border text-left text-[11px] uppercase tracking-[0.04em] text-ops-subtle">
+                  <th className="pb-2 font-medium">Title</th>
+                  <th className="pb-2 font-medium">Severity</th>
+                  <th className="pb-2 font-medium">Status</th>
+                  <th className="pb-2 font-medium text-right">Last Seen</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ops-border bg-transparent">
                 {stats.recentIncidents.map((incident) => (
                   <tr key={incident.id}>
-                    <td className="py-3 text-sm font-medium text-ops-text">
+                    <td className="py-2 text-[12.5px] font-medium text-ops-text">
                       <Link
                         href={`/admin/incidents/${incident.id}`}
-                        className="block truncate max-w-[220px] transition-colors hover:text-ops-accent"
+                        className="block max-w-[240px] truncate transition-colors hover:text-ops-accent"
                       >
                         {incident.title}
                       </Link>
                     </td>
-                    <td className="py-3">
+                    <td className="py-2">
                       <StatusBadge tone={getIncidentSeverityTone(incident.severity)}>{incident.severity}</StatusBadge>
                     </td>
-                    <td className="py-3">
+                    <td className="py-2">
                       <StatusBadge tone={getIncidentStatusTone(incident.status)}>{incident.status}</StatusBadge>
                     </td>
-                    <td className="py-3 text-right text-xs tabular-nums text-ops-muted">{formatDateTime(incident.updatedAt)}</td>
+                    <td className="py-2 text-right font-mono text-[11.5px] tabular-nums text-ops-muted">{formatDateTime(incident.updatedAt)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -297,175 +315,6 @@ function formatDateTime(value: Date | string | null) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function CircularProgress({ value }: { value: number }) {
-  const radius = 52;
-  const stroke = 8;
-  const circumference = 2 * Math.PI * radius;
-  const pct = Math.min(Math.max(value, 0), 100);
-  const offset = circumference - (pct / 100) * circumference;
-  return (
-    <svg width="144" height="144" viewBox="0 0 120 120" className="shrink-0 -rotate-90">
-      <circle cx="60" cy="60" r={radius} stroke="var(--color-ops-surface-raised)" strokeWidth={stroke} fill="none" />
-      <circle
-        cx="60"
-        cy="60"
-        r={radius}
-        stroke="var(--color-ops-accent)"
-        strokeWidth={stroke}
-        fill="none"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        className="transition-[stroke-dashoffset] duration-700 ease-out"
-      />
-    </svg>
-  );
-}
-
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-  const h = 32;
-  const w = 80;
-  const max = Math.max(...data, 1);
-  const path = data
-    .map((v, i) => {
-      const x = (i / (data.length - 1 || 1)) * w;
-      const y = h - (v / max) * h;
-      return `${i === 0 ? "M" : "L"} ${x} ${y}`;
-    })
-    .join(" ");
-  return (
-    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="overflow-visible">
-      <path
-        d={path}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        vectorEffect="non-scaling-stroke"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function LineChart({ data, color }: { data: { label: string; value: number }[]; color: string }) {
-  const h = 160;
-  const w = 300;
-  const pad = { top: 10, bottom: 20 };
-  const plotH = h - pad.top - pad.bottom;
-  const max = Math.max(...data.map((d) => d.value), 1);
-  const path = data
-    .map((d, i) => {
-      const x = (i / (data.length - 1 || 1)) * w;
-      const y = pad.top + plotH - (d.value / max) * plotH;
-      return `${i === 0 ? "M" : "L"} ${x} ${y}`;
-    })
-    .join(" ");
-
-  return (
-    <div>
-      <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="overflow-visible">
-        {[0.25, 0.5, 0.75].map((r, i) => (
-          <line
-            key={i}
-            x1={0}
-            y1={pad.top + plotH * (1 - r)}
-            x2={w}
-            y2={pad.top + plotH * (1 - r)}
-            stroke="var(--color-ops-border)"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        <path
-          d={path}
-          fill="none"
-          stroke={color}
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="mt-2 flex justify-between text-[11px] tabular-nums text-ops-subtle">
-        {data.map((d, i) => (
-          <span key={i}>{d.label}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MultiLineChart({
-  data,
-}: {
-  data: { date: string; Critical: number; High: number; Medium: number; Low: number; total: number }[];
-}) {
-  const series = [
-    { key: "Critical" as const, color: "var(--color-ops-danger)" },
-    { key: "High" as const, color: "var(--color-ops-orange)" },
-    { key: "Medium" as const, color: "var(--color-ops-warning)" },
-  ];
-  const h = 160;
-  const w = 300;
-  const pad = { top: 10, bottom: 20 };
-  const plotH = h - pad.top - pad.bottom;
-  const max = Math.max(...data.map((d) => d.total), 1);
-
-  return (
-    <div>
-      <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="overflow-visible">
-        {[0.25, 0.5, 0.75].map((r, i) => (
-          <line
-            key={i}
-            x1={0}
-            y1={pad.top + plotH * (1 - r)}
-            x2={w}
-            y2={pad.top + plotH * (1 - r)}
-            stroke="var(--color-ops-border)"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        {series.map((s) => {
-          const path = data
-            .map((d, i) => {
-              const x = (i / (data.length - 1 || 1)) * w;
-              const y = pad.top + plotH - (d[s.key] / max) * plotH;
-              return `${i === 0 ? "M" : "L"} ${x} ${y}`;
-            })
-            .join(" ");
-          return (
-            <path
-              key={s.key}
-              d={path}
-              fill="none"
-              stroke={s.color}
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          );
-        })}
-      </svg>
-      <div className="mt-2 flex justify-between text-[11px] tabular-nums text-ops-subtle">
-        {data.map((d, i) => (
-          <span key={i}>{formatShortDate(d.date)}</span>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-3">
-        {series.map((s) => (
-          <div key={s.key} className="flex items-center gap-1.5 text-xs text-ops-muted">
-            <span className="h-0.5 w-3 rounded-full" style={{ backgroundColor: s.color }} />
-            {s.key}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function KpiCard({
@@ -499,21 +348,21 @@ function KpiCard({
             : "var(--color-ops-accent)";
   const content = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="inline-flex items-center gap-1 text-[13px] font-medium text-ops-muted transition-colors group-hover:text-ops-text">
+      <div className="flex items-start justify-between gap-2">
+        <p className="inline-flex items-center gap-1 text-[11.5px] font-medium uppercase tracking-[0.04em] text-ops-muted transition-colors group-hover:text-ops-text">
           {label}
-          {href && <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
+          {href && <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
         </p>
         <StatusBadge tone={tone} dot>{badge}</StatusBadge>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-4">
+      <div className="mt-2 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{value}</p>
-          <p className="mt-2 text-xs text-ops-muted">{description}</p>
+          <p className="font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">{value}</p>
+          <p className="mt-1.5 text-[11px] text-ops-muted">{description}</p>
         </div>
         {sparkline && sparkline.length > 1 && (
-          <div className="h-8 w-20 shrink-0">
-            <Sparkline data={sparkline} color={sparkColor} />
+          <div className="w-20 shrink-0">
+            <OpsSparkline data={sparkline} color={sparkColor} height={28} />
           </div>
         )}
       </div>
@@ -524,7 +373,7 @@ function KpiCard({
     return (
       <Link
         href={href}
-        className="ops-panel group flex flex-col p-4 transition-colors hover:border-ops-border-strong hover:bg-ops-surface-raised/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ops-accent/40"
+        className="group flex flex-col justify-between p-3.5 transition-colors hover:bg-ops-surface-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ops-accent/40"
         style={{ "--i": index } as CSSProperties}
       >
         {content}
@@ -533,32 +382,22 @@ function KpiCard({
   }
 
   return (
-    <div className="ops-panel flex flex-col p-4" style={{ "--i": index } as CSSProperties}>
+    <div className="flex flex-col justify-between p-3.5" style={{ "--i": index } as CSSProperties}>
       {content}
-    </div>
-  );
-}
-
-function HeroStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-ops-surface-raised/50 px-3 py-3">
-      <dt className="text-xs text-ops-muted">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold tracking-[-0.02em] text-ops-text tabular-nums">{value}</dd>
     </div>
   );
 }
 
 function CategoryRow({ category }: { category: { id: number; name: string; total: number; checked: number; percentage: number } }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-ops-text">{category.name}</p>
-          <p className="text-xs tabular-nums text-ops-muted">{category.checked}/{category.total} devices checked</p>
-        </div>
-        <span className="text-sm font-medium tabular-nums text-ops-text">{category.percentage}%</span>
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="truncate font-medium text-ops-text">{category.name}</span>
+        <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-ops-muted">
+          {category.checked}/{category.total} <span className="ml-1 font-semibold text-ops-text">{category.percentage}%</span>
+        </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-ops-surface-raised">
+      <div className="h-1 overflow-hidden rounded-full bg-ops-surface-raised">
         <div
           className="h-full rounded-full bg-ops-accent transition-[width] duration-700 ease-out"
           style={{ width: `${Math.min(category.percentage, 100)}%` }}

@@ -10,14 +10,14 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
+import { OpsGroupedBarChart, OpsHorizontalBarList } from "@/components/ui/ops-charts";
 import PageHeader from "@/components/ui/page-header";
 import Pagination from "@/components/ui/pagination";
-import StatsCard from "@/components/ui/stats-card";
 import StatusBadge from "@/components/ui/status-badge";
 import { incidentStatuses, type IncidentStatus } from "@/lib/incidents";
 import { verifySession } from "@/lib/session";
 import { getChecklistStatusTone, getIncidentStatusTone } from "@/lib/ui/status";
-import { AlertTriangle, CheckCircle2, Clock3, ClipboardList, History, Pencil, ShieldCheck, TrendingUp } from "lucide-react";
+import { History, Pencil, ShieldCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -78,10 +78,8 @@ export default async function ReportPage({
     };
   }
 
-  const maxTrendValue = Math.max(...stats.monthlyTrends.map((trend) => trend.healthy + trend.faulty), 1);
-
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 lg:px-6">
+    <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Resolve / Reports"
         title="Reports"
@@ -89,116 +87,79 @@ export default async function ReportPage({
       />
 
       <DataToolbar>
-        <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex w-full flex-col gap-2.5 xl:flex-row xl:items-end xl:justify-between">
           <ReportFilters />
           <ExportButton />
         </div>
       </DataToolbar>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatsCard
-          label="Compliance Rate"
-          value={`${stats.kpis.complianceRate}%`}
-          tone="success"
-          icon={<CheckCircle2 />}
-        />
-        <StatsCard
-          label="Total Audits"
-          value={stats.kpis.totalAudits}
-          tone="info"
-          icon={<ClipboardList />}
-        />
-        <StatsCard
-          label="Open Issues"
-          value={stats.kpis.openIssues}
-          tone="orange"
-          icon={<AlertTriangle />}
-        />
-        <StatsCard
-          label="Avg Resolution"
-          value={stats.kpis.avgResolution}
-          tone="accent"
-          icon={<Clock3 />}
-        />
+      <section className="ops-panel grid grid-cols-2 divide-x divide-y divide-ops-border overflow-hidden xl:grid-cols-4 xl:divide-y-0">
+        {[
+          { label: "Compliance Rate", value: `${stats.kpis.complianceRate}%`, dot: "bg-ops-success" },
+          { label: "Total Audits", value: stats.kpis.totalAudits, dot: "bg-ops-info" },
+          { label: "Open Issues", value: stats.kpis.openIssues, dot: stats.kpis.openIssues > 0 ? "bg-ops-orange" : "bg-ops-success" },
+          { label: "Avg Resolution", value: stats.kpis.avgResolution, dot: "bg-ops-accent" },
+        ].map((kpi) => (
+          <div key={kpi.label} className="px-4 py-3">
+            <div className="flex items-center gap-1.5">
+              <span aria-hidden className={`size-1.5 rounded-full ${kpi.dot}`} />
+              <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-ops-muted">{kpi.label}</span>
+            </div>
+            <p className="mt-1.5 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">
+              {kpi.value}
+            </p>
+          </div>
+        ))}
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="ops-panel flex min-h-[360px] flex-col p-5 xl:col-span-2">
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="ops-panel flex flex-col p-4 xl:col-span-2">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Health Trends</h2>
-              <p className="mt-0.5 text-[13px] text-ops-muted">Healthy checks vs reported faults over the last 12 months.</p>
+              <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Health Trends</h2>
+              <p className="mt-0.5 text-xs text-ops-muted">Healthy checks vs reported faults over the last 12 months.</p>
             </div>
-            <div className="flex items-center gap-4 text-xs">
+            <div className="flex items-center gap-3 text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-ops-success" />
+                <span className="size-2 rounded-full bg-ops-success" />
                 <span className="text-ops-muted">Healthy</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-ops-danger" />
+                <span className="size-2 rounded-full bg-ops-danger" />
                 <span className="text-ops-muted">Faulty</span>
               </div>
             </div>
           </div>
 
-          <div className="flex min-h-[260px] flex-1 items-end justify-between gap-1.5 px-2">
-            {stats.monthlyTrends.length === 0 ? (
-              <p className="w-full self-center text-center text-sm text-ops-muted">No trend data available.</p>
-            ) : (
-              stats.monthlyTrends.map((trend) => {
-                const healthyPct = (trend.healthy / maxTrendValue) * 100;
-                const faultyPct = (trend.faulty / maxTrendValue) * 100;
-
-                return (
-                  <div key={trend.month} className="flex w-full flex-col items-center gap-2">
-                    <div className="flex h-[220px] w-full items-end justify-center gap-0.5">
-                      <div
-                        className="max-w-[18px] flex-1 rounded-t bg-ops-success transition-colors hover:bg-ops-success"
-                        style={{ height: `${healthyPct}%` }}
-                        title={`Healthy: ${trend.healthy}`}
-                      />
-                      <div
-                        className="max-w-[18px] flex-1 rounded-t bg-ops-danger transition-colors hover:bg-ops-danger/80"
-                        style={{ height: `${Math.max(faultyPct, 2)}%` }}
-                        title={`Faulty: ${trend.faulty}`}
-                      />
-                    </div>
-                    <span className="w-full truncate text-center text-[10px] text-ops-muted">{trend.month}</span>
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <OpsGroupedBarChart
+            height={210}
+            labels={stats.monthlyTrends.map((t) => t.month)}
+            series={[
+              { key: "healthy", label: "Healthy", color: "var(--color-ops-success)", values: stats.monthlyTrends.map((t) => t.healthy) },
+              { key: "faulty", label: "Faulty", color: "var(--color-ops-danger)", values: stats.monthlyTrends.map((t) => t.faulty) },
+            ]}
+            emptyLabel="No trend data available."
+          />
         </div>
 
-        <div className="ops-panel flex flex-col p-5">
-          <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="ops-panel flex flex-col p-4">
+          <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Failure Frequency</h2>
-              <p className="text-sm text-ops-muted">Incidents grouped by category.</p>
+              <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Failure Frequency</h2>
+              <p className="text-xs text-ops-muted">Incidents grouped by category.</p>
             </div>
-            <TrendingUp className="size-5 text-ops-muted" />
+            <TrendingUp className="size-4 text-ops-muted" />
           </div>
-          <div className="flex flex-1 flex-col justify-center gap-5">
-            {stats.failureByCategory.length === 0 ? (
-              <p className="text-center text-sm text-ops-muted">No failures recorded.</p>
-            ) : (
-              stats.failureByCategory.map((category) => (
-                <div key={category.category}>
-                  <div className="mb-2 flex justify-between gap-3 text-sm">
-                    <span className="font-semibold text-ops-text">{category.categoryName}</span>
-                    <span className="text-xs text-ops-muted">{category.count} incidents</span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-ops-bg">
-                    <div
-                      className="h-full rounded-full bg-ops-orange"
-                      style={{ width: `${Math.min(category.count * 10, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <OpsHorizontalBarList
+            items={stats.failureByCategory.map((category) => ({
+              key: String(category.category),
+              label: category.categoryName,
+              value: category.count,
+              color: "var(--color-ops-orange)",
+            }))}
+            unitLabel="incidents"
+            emptyLabel="No failures recorded."
+          />
         </div>
       </section>
 

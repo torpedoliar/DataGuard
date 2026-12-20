@@ -718,7 +718,9 @@ async function runDetectionsJob(connectionId: number): Promise<void> {
 
   // Publish only after the collected detections have been persisted. A crash or
   // revision change must never leave a completed checkpoint for unpublished data.
-  for (const evidence of readEvidence) {
+  const allCompleted = readEvidence.length > 0 && readEvidence.every((e) => e.status === "completed");
+  for (let i = 0; i < readEvidence.length; i++) {
+    const evidence = readEvidence[i]!;
     await publishDetection(async (tx) => {
       const { rows: settings } = await tx.execute<{ updated_at: Date | null }>(sql`SELECT updated_at FROM epdr_site_settings
         WHERE site_id = ${conn.siteId} FOR UPDATE`);
@@ -730,6 +732,11 @@ async function runDetectionsJob(connectionId: number): Promise<void> {
         throw new Error("detection_settings_changed");
       }
       await tx.insert(epdrDetectionReadEvidence).values(evidence);
+      if (allCompleted && i === readEvidence.length - 1) {
+        await tx.execute(sql`UPDATE watchguard_connections
+          SET last_detection_sync_at = clock_timestamp(), updated_at = clock_timestamp()
+          WHERE id = ${connectionId} AND account_revision = ${conn.accountRevision}`);
+      }
     });
   }
 

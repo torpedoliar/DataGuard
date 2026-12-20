@@ -1,10 +1,10 @@
 import { getSiemEventExplorerData, type SiemEventFilters } from "@/actions/siem-events";
 import SiemEventExplorer from "@/components/admin/siem-event-explorer";
-import ActionButton from "@/components/ui/action-button";
+import SiemNav from "@/components/admin/siem-nav";
 import EmptyState from "@/components/ui/empty-state";
 import PageHeader from "@/components/ui/page-header";
 import { verifySession } from "@/lib/session";
-import { SearchX, ArrowLeft } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { redirect } from "next/navigation";
 
 function firstParam(value: string | string[] | undefined) {
@@ -43,21 +43,16 @@ export default async function SiemEventsPage({
   const data = await getSiemEventExplorerData(parseFilters(params));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
-        eyebrow="Admin / SIEM"
+        eyebrow="Security / SIEM"
         title="SIEM event explorer"
         description="Search parsed syslog events, inspect raw ingest, and flag injection-like payloads safely."
-        actions={
-          <>
-            <ActionButton href="/admin/siem/sources" variant="secondary">Sources</ActionButton>
-            <ActionButton href="/admin" variant="ghost" icon={<ArrowLeft className="size-4" />}>Back to Admin</ActionButton>
-          </>
-        }
       />
+      <SiemNav />
 
       {"message" in data && data.message ? (
-        <div className="rounded-md border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-[13px] text-ops-danger">{data.message}</div>
+        <div className="rounded border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-xs text-ops-danger">{data.message}</div>
       ) : data.events.length === 0 && data.rawEvents.length === 0 ? (
         <EmptyState
           icon={<SearchX className="size-5" />}

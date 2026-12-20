@@ -13,8 +13,19 @@ export type OverviewCounts = {
   no_license: number; outdated: number; unknown: number; offline: number; unknown_contact: number;
   threats: number; highScore: number; pending: number; review: number;
 };
-export type OverviewSource = { source: "inventory" | "detections" | "provider"; state: "unavailable" | "unknown" | "stale" | "partial" | "unverified" | "current"; lastSyncAt: Date | null };
+export type OverviewSource = {
+  source: "inventory" | "detections" | "provider";
+  state: "unavailable" | "unknown" | "stale" | "partial" | "unverified" | "current";
+  lastSyncAt: Date | null;
+  errorCode?: string | null;
+};
 export type EpdrOverview = EpdrSecurityContext & { counts: OverviewCounts | null; sources: OverviewSource[]; available: boolean };
+
+function safeDiagnosticCode(error: string | null | undefined): string | null {
+  if (!error) return null;
+  const trimmed = error.trim();
+  return /^[a-z0-9_:.; -]{1,120}$/i.test(trimmed) ? trimmed : null;
+}
 
 /** Local read models only. Counts aggregate the full current account, never a map/table sample. */
 export async function getEpdrOverview(): Promise<EpdrOverview | { message: string }> {
@@ -36,11 +47,17 @@ export async function getEpdrOverview(): Promise<EpdrOverview | { message: strin
     const lastSyncAt = binding?.[source] ?? null;
     const error = source === "provider" ? binding?.providerError : binding?.error;
     const minutes = source === "inventory" ? binding?.inventoryMinutes : binding?.detectionMinutes;
-    return { source, lastSyncAt, state: !usable ? "unavailable" : error ? "partial" : !lastSyncAt ? "unknown"
-      : Date.now() - new Date(lastSyncAt).getTime() > Math.max((minutes ?? 5) * 3, 15) * 60000 ? "stale"
-      // Inventory/detection jobs share one mutable error field. A sibling job
-      // can clear it, so a recent legacy timestamp cannot prove source health.
-      : source === "provider" ? "current" : "unverified" };
+    const errorCode = usable ? safeDiagnosticCode(error) : null;
+    return {
+      source,
+      lastSyncAt,
+      state: !usable ? "unavailable" : error ? "partial" : !lastSyncAt ? "unknown"
+        : Date.now() - new Date(lastSyncAt).getTime() > Math.max((minutes ?? 5) * 3, 15) * 60000 ? "stale"
+        // Inventory/detection jobs share one mutable error field. A sibling job
+        // can clear it, so a recent legacy timestamp cannot prove source health.
+        : source === "provider" ? "current" : "unverified",
+      ...(errorCode ? { errorCode } : {}),
+    };
   });
   if (!usable || !binding) return { ...context, counts: null, sources, available: false };
   const now = new Date();

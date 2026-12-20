@@ -134,4 +134,22 @@ describe("syncEndpoints", () => {
     await syncEndpoints(deps);
     expect(upserted).toHaveLength(4); // two deterministic passes, DB upserts dedup by unique key
   });
+
+  it("advances endpoint freshness even if best-effort unmanaged device inventory fails", async () => {
+    const { WatchGuardError } = await import("../watchguard/errors");
+    const { deps } = makeDeps({
+      listUnmanagedDevices: vi.fn(async () => {
+        throw new WatchGuardError("forbidden", "WatchGuard API responded 403", { status: 403 });
+      }),
+    });
+    const result = await syncEndpoints(deps);
+    expect(result.status).toBe("ok");
+    expect(deps.touchConnection).toHaveBeenCalledWith(1, undefined);
+    expect(deps.recordSyncRun).toHaveBeenCalledWith(
+      "endpoints",
+      "ok",
+      expect.objectContaining({ seen: 2, unmanaged: 0, unmanagedError: "unmanaged:forbidden" }),
+      undefined,
+    );
+  });
 });

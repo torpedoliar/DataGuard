@@ -1,4 +1,4 @@
-import ActionButton from "@/components/ui/action-button";
+import Link from "next/link";
 import {
   DataTable,
   DataTableBody,
@@ -6,10 +6,10 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
+import { OpsAreaChart, OpsHorizontalBarList } from "@/components/ui/ops-charts";
 import StatusBadge from "@/components/ui/status-badge";
-import EmptyState from "@/components/ui/empty-state";
 import { getIncidentSeverityTone } from "@/lib/ui/status";
-import { AlertTriangle, Bell, FileSearch, RadioTower, ScrollText, ShieldAlert } from "lucide-react";
+import { formatWibDateTime } from "@/lib/ui/datetime";
 
 export type SiemDashboardSnapshot = {
   capturedAt: string;
@@ -53,306 +53,197 @@ export type SiemDashboardStats = {
   };
 };
 
-import { formatWibDateTime } from "@/lib/ui/datetime";
-function formatDate(date: Date) {
-  return formatWibDateTime(date);
-}
-
-function StatCard({ label, value, detail, tone = "neutral" }: { label: string; value: number; detail: string; tone?: "neutral" | "danger" | "warning" | "info" | "success" }) {
-  const dotClass = {
-    neutral: "bg-ops-subtle",
-    danger: "bg-ops-danger",
-    warning: "bg-ops-warning",
-    info: "bg-ops-info",
-    success: "bg-ops-success",
-  }[tone];
-
-  return (
-    <div className="ops-panel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-ops-muted">{label}</p>
-        <span className={`mt-1 size-1.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
-      </div>
-      <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{value.toLocaleString("id-ID")}</p>
-      <p className="mt-2 text-xs text-ops-muted">{detail}</p>
-    </div>
-  );
-}
-
-/**
- * A series of values to plot on the time-series line chart.
- * - `color` is a CSS color (with currentColor fallback).
- * - `values` are the y-values; x is implicit (uniformly distributed).
- */
 export type TimeseriesSeries = {
   label: string;
   color: string;
   values: number[];
 };
 
-/**
- * Tiny SVG line chart used by the SIEM dashboard. Renders one path per
- * series with grid lines and min/max axis labels. Pure presentational,
- * no library — keeps the bundle small and the markup greppable.
- */
-function TimeseriesChart({
-  title,
-  series,
-  empty,
-}: {
-  title: string;
-  series: TimeseriesSeries[];
-  empty?: string;
-}) {
-  const width = 200;
-  const height = 60;
-  const padding = { top: 6, right: 4, bottom: 12, left: 4 };
-  const innerW = width - padding.left - padding.right;
-  const innerH = height - padding.top - padding.bottom;
-
-  // Flatten values to compute a shared y-scale. Empty arrays plot at y=0.
-  const allValues = series.flatMap((s) => s.values);
-  const max = allValues.length > 0 ? Math.max(...allValues, 1) : 1;
-  const min = allValues.length > 0 ? Math.min(...allValues, 0) : 0;
-  const range = Math.max(max - min, 1);
-
-  const xFor = (i: number, n: number) => {
-    if (n <= 1) return padding.left + innerW / 2;
-    return padding.left + (i * innerW) / (n - 1);
-  };
-  const yFor = (v: number) => padding.top + innerH - ((v - min) / range) * innerH;
-
-  // 4 horizontal grid lines (top, 1/3, 2/3, bottom)
-  const gridYs = [0, 0.33, 0.66, 1].map((t) => padding.top + innerH * t);
-
-  const hasData = series.some((s) => s.values.length > 0);
-
-  return (
-    <div className="ops-panel p-4">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium text-ops-text">{title}</p>
-        <div className="flex gap-3">
-          {series.map((s) => (
-            <span key={s.label} className="flex items-center gap-1 text-xs text-ops-muted">
-              <span className="inline-block h-1.5 w-3 rounded-sm" style={{ backgroundColor: s.color }} />
-              {s.label}
-            </span>
-          ))}
-        </div>
-      </div>
-      {hasData ? (
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          width="100%"
-          height={height}
-          role="img"
-          aria-label={`${title} time-series chart`}
-        >
-          {gridYs.map((y, idx) => (
-            <line
-              key={`grid-${idx}`}
-              x1={padding.left}
-              x2={padding.left + innerW}
-              y1={y}
-              y2={y}
-              stroke="currentColor"
-              strokeOpacity="0.15"
-              strokeWidth="0.5"
-            />
-          ))}
-          {series.map((s) => {
-            if (s.values.length === 0) return null;
-            const d = s.values
-              .map((v, i) => `${i === 0 ? "M" : "L"}${xFor(i, s.values.length).toFixed(2)},${yFor(v).toFixed(2)}`)
-              .join(" ");
-            return (
-              <path
-                key={s.label}
-                d={d}
-                fill="none"
-                stroke={s.color}
-                strokeWidth="1.25"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            );
-          })}
-          <text x={padding.left} y={height - 1} fontSize="8" fill="currentColor" opacity="0.6">
-            {min}
-          </text>
-          <text
-            x={padding.left + innerW}
-            y={height - 1}
-            fontSize="8"
-            fill="currentColor"
-            opacity="0.6"
-            textAnchor="end"
-          >
-            {max}
-          </text>
-        </svg>
-      ) : (
-        <div className="flex h-[60px] items-center justify-center text-xs text-ops-muted">
-          {empty ?? "No history yet — snapshots start after deploy."}
-        </div>
-      )}
-    </div>
-  );
+function formatDate(date: Date) {
+  return formatWibDateTime(date);
 }
 
-function toSeriesValues(
-  snaps: SiemDashboardSnapshot[],
-  pick: (snap: SiemDashboardSnapshot) => number,
-): number[] {
-  return snaps.map(pick);
+function formatSnapshotLabel(iso: string, window: "24h" | "7d" | "30d"): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  if (window === "24h") {
+    return d.toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+  }
+  return d.toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short" });
 }
 
 export default function SiemDashboard({ stats }: { stats: SiemDashboardStats }) {
   const ts = stats.timeseries ?? { "24h": [], "7d": [], "30d": [] };
+
+  const telemetryCells = [
+    { label: "Raw 24h", value: stats.raw24h, sub: "Syslog packets", dot: "bg-ops-info", href: "/admin/siem/syslog" },
+    { label: "Parsed 24h", value: stats.parsed24h, sub: "Normalized events", dot: "bg-ops-success", href: "/admin/siem/events" },
+    { label: "Open Findings", value: stats.openFindings, sub: "Active detections", dot: stats.openFindings > 0 ? "bg-ops-warning" : "bg-ops-success", href: "/admin/siem/findings" },
+    { label: "Critical", value: stats.criticalFindings, sub: "Unresolved critical", dot: stats.criticalFindings > 0 ? "bg-ops-danger" : "bg-ops-success", href: "/admin/siem/findings?severity=Critical" },
+    { label: "Unmapped", value: stats.unmappedSources, sub: "Sources need link", dot: stats.unmappedSources > 0 ? "bg-ops-warning" : "bg-ops-subtle", href: "/admin/siem/sources" },
+    { label: "Pending Alerts", value: stats.pendingAlerts, sub: "Delivery queue", dot: "bg-ops-info", href: "/admin/siem/findings" },
+    { label: "Failed Alerts", value: stats.failedAlerts, sub: "Delivery errors", dot: stats.failedAlerts > 0 ? "bg-ops-danger" : "bg-ops-subtle", href: "/admin/siem/findings" },
+  ];
+
   return (
-    <div className="space-y-6">
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Raw 24h" value={stats.raw24h} detail="UDP syslog packets received" tone="info" />
-        <StatCard label="Parsed 24h" value={stats.parsed24h} detail="Active-site normalized events" tone="success" />
-        <StatCard label="Open Findings" value={stats.openFindings} detail="Non-resolved detections" tone={stats.openFindings > 0 ? "warning" : "success"} />
-        <StatCard label="Critical Findings" value={stats.criticalFindings} detail="Critical non-resolved findings" tone={stats.criticalFindings > 0 ? "danger" : "success"} />
+    <div className="space-y-4">
+      {/* Flush 7-cell SIEM telemetry strip */}
+      <section className="ops-panel grid grid-cols-2 divide-x divide-y divide-ops-border overflow-hidden sm:grid-cols-4 xl:grid-cols-7 xl:divide-y-0">
+        {telemetryCells.map((cell) => (
+          <Link key={cell.label} href={cell.href} className="group p-3.5 transition-colors hover:bg-ops-surface-raised/60">
+            <div className="flex items-center gap-1.5">
+              <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${cell.dot}`} />
+              <span className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-ops-muted group-hover:text-ops-text">
+                {cell.label}
+              </span>
+            </div>
+            <p className="mt-1.5 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">
+              {cell.value.toLocaleString("id-ID")}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] text-ops-subtle">{cell.sub}</p>
+          </Link>
+        ))}
       </section>
 
-      <section className="grid gap-3 md:grid-cols-3">
-        <div className="ops-panel flex items-center justify-between p-4">
-          <div>
-            <p className="text-[13px] font-medium text-ops-muted">Unmapped Sources</p>
-            <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{stats.unmappedSources.toLocaleString("id-ID")}</p>
+      {/* Interactive Time-Series Charts */}
+      <section className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-ops-text">Event volume (24h)</h2>
+              <p className="text-[11.5px] text-ops-muted">Raw packets vs normalized site events</p>
+            </div>
+            <span className="font-mono text-[10.5px] text-ops-subtle">{ts["24h"].length} pts</span>
           </div>
-          <RadioTower className="size-8 text-ops-warning" aria-hidden="true" />
+          <OpsAreaChart
+            height={145}
+            ariaLabel="Event volume 24h time-series"
+            labels={ts["24h"].map((s) => formatSnapshotLabel(s.capturedAt, "24h"))}
+            series={[
+              { key: "raw", label: "Raw", color: "var(--color-ops-info)", values: ts["24h"].map((s) => s.raw24h) },
+              { key: "parsed", label: "Parsed", color: "var(--color-ops-success)", values: ts["24h"].map((s) => s.parsed24h) },
+            ]}
+            emptyLabel="No 24h history yet — snapshots collect hourly."
+          />
         </div>
-        <div className="ops-panel flex items-center justify-between p-4">
-          <div>
-            <p className="text-[13px] font-medium text-ops-muted">Pending Alerts</p>
-            <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{stats.pendingAlerts.toLocaleString("id-ID")}</p>
+
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-ops-text">Findings trend (7d)</h2>
+              <p className="text-[11.5px] text-ops-muted">Open &amp; critical rule detections</p>
+            </div>
+            <span className="font-mono text-[10.5px] text-ops-subtle">{ts["7d"].length} pts</span>
           </div>
-          <Bell className="size-8 text-ops-info" aria-hidden="true" />
+          <OpsAreaChart
+            height={145}
+            ariaLabel="Findings 7d time-series"
+            labels={ts["7d"].map((s) => formatSnapshotLabel(s.capturedAt, "7d"))}
+            series={[
+              { key: "open", label: "Open", color: "var(--color-ops-warning)", values: ts["7d"].map((s) => s.openFindings) },
+              { key: "critical", label: "Critical", color: "var(--color-ops-danger)", values: ts["7d"].map((s) => s.criticalFindings) },
+            ]}
+            emptyLabel="No 7d findings history yet."
+          />
         </div>
-        <div className="ops-panel flex items-center justify-between p-4">
-          <div>
-            <p className="text-[13px] font-medium text-ops-muted">Failed Alerts</p>
-            <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.03em] text-ops-text tabular-nums">{stats.failedAlerts.toLocaleString("id-ID")}</p>
+
+        <div className="ops-panel p-4">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-ops-text">Alert pipeline (30d)</h2>
+              <p className="text-[11.5px] text-ops-muted">Pending vs failed Telegram alerts</p>
+            </div>
+            <span className="font-mono text-[10.5px] text-ops-subtle">{ts["30d"].length} pts</span>
           </div>
-          <AlertTriangle className="size-8 text-ops-danger" aria-hidden="true" />
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Time-series trends</h2>
-          <p className="mt-0.5 text-[13px] text-ops-muted">Hourly snapshot history — the three windows share the same x-axis (oldest to newest) and a per-chart y-scale.</p>
-        </div>
-        <div className="grid gap-3 lg:grid-cols-3">
-          <TimeseriesChart
-            title="Event volume (24h)"
+          <OpsAreaChart
+            height={145}
+            ariaLabel="Alerts 30d time-series"
+            labels={ts["30d"].map((s) => formatSnapshotLabel(s.capturedAt, "30d"))}
             series={[
-              { label: "Raw", color: "var(--color-ops-info)", values: toSeriesValues(ts["24h"], (s) => s.raw24h) },
-              { label: "Parsed", color: "var(--color-ops-success)", values: toSeriesValues(ts["24h"], (s) => s.parsed24h) },
+              { key: "pending", label: "Pending", color: "var(--color-ops-info)", values: ts["30d"].map((s) => s.pendingAlerts) },
+              { key: "failed", label: "Failed", color: "var(--color-ops-danger)", values: ts["30d"].map((s) => s.failedAlerts) },
             ]}
-          />
-          <TimeseriesChart
-            title="Findings (7d)"
-            series={[
-              { label: "Open", color: "var(--color-ops-warning)", values: toSeriesValues(ts["7d"], (s) => s.openFindings) },
-              { label: "Critical", color: "var(--color-ops-danger)", values: toSeriesValues(ts["7d"], (s) => s.criticalFindings) },
-            ]}
-          />
-          <TimeseriesChart
-            title="Alerts (30d)"
-            series={[
-              { label: "Pending", color: "var(--color-ops-info)", values: toSeriesValues(ts["30d"], (s) => s.pendingAlerts) },
-              { label: "Failed", color: "var(--color-ops-danger)", values: toSeriesValues(ts["30d"], (s) => s.failedAlerts) },
-            ]}
+            emptyLabel="No 30d alert history yet."
           />
         </div>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-4">
-        <ActionButton href="/admin/siem/syslog" variant="secondary" icon={<ScrollText className="size-4" />}>Syslog</ActionButton>
-        <ActionButton href="/admin/siem/events" variant="secondary" icon={<FileSearch className="size-4" />}>Event Explorer</ActionButton>
-        <ActionButton href="/admin/siem/findings" variant="secondary" icon={<ShieldAlert className="size-4" />}>Findings</ActionButton>
-        <ActionButton href="/admin/siem/sources" variant="secondary" icon={<RadioTower className="size-4" />}>Sources</ActionButton>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Top sources (24h)</h2>
-          <p className="mt-0.5 text-[13px] text-ops-muted">Sumber paling berisik dalam 24 jam terakhir — kandidat investigasi volume anomali.</p>
-        </div>
-        {stats.topSources.length === 0 ? (
-          <EmptyState
-            icon={<RadioTower className="size-5" />}
-            title="Belum ada event dalam 24 jam terakhir."
-            description="Event per sumber akan muncul di sini setelah receiver syslog menulis paket dari source yang terpetakan."
+      {/* Balanced 12-Col Breakdown: Top Sources + Latest Findings */}
+      <section className="grid grid-cols-1 gap-3.5 xl:grid-cols-12">
+        <div className="ops-panel p-4 xl:col-span-4">
+          <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-ops-border pb-2.5">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-ops-text">Top sources (24h)</h2>
+              <p className="text-[11.5px] text-ops-muted">Volume rank by syslog emitter</p>
+            </div>
+            <Link href="/admin/siem/sources" className="text-xs font-medium text-ops-accent hover:underline">
+              Manage →
+            </Link>
+          </div>
+          <OpsHorizontalBarList
+            items={stats.topSources.map((row) => ({
+              key: row.sourceIp,
+              label: row.displayName ?? "Unmapped source",
+              sublabel: row.sourceIp,
+              badge: row.deviceId ? undefined : "unmapped",
+              value: row.eventCount,
+              color: row.deviceId ? "var(--color-ops-info)" : "var(--color-ops-warning)",
+              href: `/admin/siem/events?sourceIp=${encodeURIComponent(row.sourceIp)}`,
+            }))}
+            emptyLabel="Belum ada event dalam 24 jam terakhir."
           />
-        ) : (
-          <DataTableFrame>
+        </div>
+
+        <div className="ops-panel overflow-hidden xl:col-span-8">
+          <div className="flex items-baseline justify-between gap-2 border-b border-ops-border px-4 py-3">
+            <div>
+              <h2 className="text-[13.5px] font-semibold text-ops-text">Latest findings</h2>
+              <p className="text-[11.5px] text-ops-muted">Recent detections from active-site syslog events</p>
+            </div>
+            <Link href="/admin/siem/findings" className="text-xs font-medium text-ops-accent hover:underline">
+              Open triage queue →
+            </Link>
+          </div>
+          <DataTableFrame className="rounded-none border-0 shadow-none">
             <DataTable>
               <DataTableHead>
                 <tr>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">IP</th>
-                  <th className="px-4 py-3 text-right">Events (24h)</th>
+                  <th>Finding</th>
+                  <th>Rule</th>
+                  <th>Asset / Source</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th className="text-right">Last Seen</th>
                 </tr>
               </DataTableHead>
               <DataTableBody>
-                {stats.topSources.map((row) => (
-                  <tr key={row.sourceIp}>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-ops-text">{row.displayName ?? "Unmapped"}</div>
-                      {row.deviceId && <div className="text-xs text-ops-muted">device #{row.deviceId}</div>}
+                {stats.latestFindings.length === 0 ? (
+                  <DataTableEmpty colSpan={6} title="No SIEM findings" description="Rule worker findings appear here after parsed events match enabled rules." />
+                ) : stats.latestFindings.map((finding) => (
+                  <tr key={finding.id}>
+                    <td>
+                      <Link
+                        href={`/admin/siem/findings?highlight=${finding.id}`}
+                        className="flex items-center gap-1.5 font-medium text-ops-text hover:text-ops-accent"
+                      >
+                        <span className="font-mono text-xs text-ops-subtle">#{finding.id}</span>
+                        <span className="max-w-[260px] truncate">{finding.title}</span>
+                      </Link>
                     </td>
-                    <td className="px-4 py-3 font-mono text-sm text-ops-muted">{row.sourceIp}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-ops-text tabular-nums">{row.eventCount.toLocaleString("id-ID")}</td>
+                    <td className="text-xs text-ops-muted">{finding.ruleName ?? "Unknown rule"}</td>
+                    <td>
+                      <div className="text-xs font-medium text-ops-text">{finding.deviceName ?? "Unmapped"}</div>
+                      <div className="font-mono text-[11px] text-ops-subtle">{finding.sourceIp ?? "No source"}</div>
+                    </td>
+                    <td><StatusBadge tone={getIncidentSeverityTone(finding.severity)} dot>{finding.severity}</StatusBadge></td>
+                    <td><StatusBadge tone={finding.status === "Resolved" ? "success" : finding.status === "Acknowledged" ? "warning" : "info"}>{finding.status}</StatusBadge></td>
+                    <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ops-muted">{formatDate(finding.lastSeenAt)}</td>
                   </tr>
                 ))}
               </DataTableBody>
             </DataTable>
           </DataTableFrame>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Latest findings</h2>
-          <p className="mt-0.5 text-[13px] text-ops-muted">Recent detections from active-site syslog events.</p>
         </div>
-        <DataTableFrame>
-          <DataTable>
-            <DataTableHead>
-              <tr>
-                <th className="px-4 py-3">Finding</th>
-                <th className="px-4 py-3">Rule</th>
-                <th className="px-4 py-3">Asset / Source</th>
-                <th className="px-4 py-3">Severity</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Last Seen</th>
-              </tr>
-            </DataTableHead>
-            <DataTableBody>
-              {stats.latestFindings.length === 0 ? (
-                <DataTableEmpty colSpan={6} title="No SIEM findings" description="Rule worker findings appear here after parsed events match enabled rules." />
-              ) : stats.latestFindings.map((finding) => (
-                <tr key={finding.id}>
-                  <td className="px-4 py-3 font-semibold text-ops-text">#{finding.id} {finding.title}</td>
-                  <td className="px-4 py-3 text-sm text-ops-muted">{finding.ruleName ?? "Unknown rule"}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-ops-text">{finding.deviceName ?? "Unmapped"}</div>
-                    <div className="text-xs text-ops-muted">{finding.sourceIp ?? "No source"}</div>
-                  </td>
-                  <td className="px-4 py-3"><StatusBadge tone={getIncidentSeverityTone(finding.severity)} dot>{finding.severity}</StatusBadge></td>
-                  <td className="px-4 py-3"><StatusBadge tone={finding.status === "Resolved" ? "success" : finding.status === "Acknowledged" ? "warning" : "info"}>{finding.status}</StatusBadge></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-sm text-ops-muted tabular-nums">{formatDate(finding.lastSeenAt)}</td>
-                </tr>
-              ))}
-            </DataTableBody>
-          </DataTable>
-        </DataTableFrame>
       </section>
     </div>
   );

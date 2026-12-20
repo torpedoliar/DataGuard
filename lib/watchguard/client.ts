@@ -311,15 +311,15 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
         path,
         {
           hostname: params.hostname !== undefined ? Buffer.from(params.hostname, "utf8").toString("base64") : undefined,
-          top: params.top,
-          skip: params.skip,
+          "$top": params.top,
+          "$skip": params.skip,
         },
         (raw) => normalizePage(raw, securityEventSchema, "security events"),
       );
     },
 
     listUnmanagedDevices(params: { top?: number; skip?: number } = {}) {
-      return performGet(`${endpointBase}/unmanageddevices`, { top: params.top, skip: params.skip }, (raw) =>
+      return performGet(`${endpointBase}/unmanageddevices`, { "$top": params.top, "$skip": params.skip }, (raw) =>
         normalizePage(raw, unmanagedDeviceSchema, "unmanaged devices"));
     },
 
@@ -330,7 +330,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
     },
 
     listTasks(params: { top?: number; skip?: number; filter?: string } = {}) {
-      return performGet(`${endpointBase}/tasks`, { top: params.top, skip: params.skip, filter: params.filter }, (raw) =>
+      return performGet(`${endpointBase}/tasks`, { "$top": params.top, "$skip": params.skip, "$filter": params.filter }, (raw) =>
         normalizePage(raw, taskSchema, "tasks"));
     },
 
@@ -345,7 +345,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
     getTaskJobStatus(type: number, taskId: string, jobId: string, params: { top?: number; skip?: number } = {}) {
       return performGet(
         `${endpointBase}/tasks/${encode(String(type))}/${encode(taskId)}/jobs/${encode(jobId)}/status`,
-        { top: params.top, skip: params.skip },
+        { "$top": params.top, "$skip": params.skip },
         (raw) => normalizePage(raw, taskJobStatusSchema, "task job status"),
       );
     },
@@ -353,7 +353,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
     getTaskJobResults(type: number, taskId: string, jobId: string, params: { top?: number; skip?: number } = {}) {
       return performGet(
         `${endpointBase}/tasks/${encode(String(type))}/${encode(taskId)}/jobs/${encode(jobId)}/results`,
-        { top: params.top, skip: params.skip },
+        { "$top": params.top, "$skip": params.skip },
         (raw) => raw,
       );
     },
@@ -486,6 +486,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
         for (const item of page.data) yield item;
         if (page.data.length === 0) break;
         if (page.totalItems !== null && skip + page.data.length >= page.totalItems) break;
+        if (page.totalItems === null && page.data.length < top) break;
         skip += page.data.length;
       }
     },

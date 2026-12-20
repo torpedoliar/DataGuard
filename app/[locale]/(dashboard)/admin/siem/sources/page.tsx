@@ -1,10 +1,10 @@
 import { getSiemSources } from "@/actions/siem-sources";
+import SiemNav from "@/components/admin/siem-nav";
 import SiemSourceTable from "@/components/admin/siem-source-table";
-import ActionButton from "@/components/ui/action-button";
 import EmptyState from "@/components/ui/empty-state";
 import PageHeader from "@/components/ui/page-header";
 import { verifySession } from "@/lib/session";
-import { Radio, ArrowLeft } from "lucide-react";
+import { Radio } from "lucide-react";
 import { redirect } from "next/navigation";
 
 export default async function SiemSourcesPage() {
@@ -15,16 +15,16 @@ export default async function SiemSourcesPage() {
   const data = await getSiemSources();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
-        eyebrow="Admin / SIEM"
+        eyebrow="Security / SIEM"
         title="SIEM source management"
         description="Map syslog sources to active-site devices and parser profiles."
-        actions={<ActionButton href="/admin" variant="ghost" icon={<ArrowLeft className="size-4" />}>Back to Admin</ActionButton>}
       />
+      <SiemNav />
 
       {"message" in data && data.message ? (
-        <div className="rounded-md border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-[13px] text-ops-danger">{data.message}</div>
+        <div className="rounded border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-xs text-ops-danger">{data.message}</div>
       ) : data.sources.length === 0 ? (
         <EmptyState
           icon={<Radio className="size-5" />}
@@ -35,10 +35,10 @@ export default async function SiemSourcesPage() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Known syslog sources</h2>
-              <p className="mt-0.5 text-[13px] text-ops-muted">Unmapped sources will not create incidents until linked to a device.</p>
+              <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">Known syslog sources</h2>
+              <p className="mt-0.5 text-xs text-ops-muted">Unmapped sources will not create incidents until linked to a device.</p>
             </div>
-            <span className="text-xs font-medium tabular-nums text-ops-muted">
+            <span className="font-mono text-xs font-medium tabular-nums text-ops-muted">
               {data.sources.length.toLocaleString()} sources
             </span>
           </div>

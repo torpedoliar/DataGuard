@@ -92,7 +92,7 @@ type Location = {
 
 type SortConfig = { key: keyof Device; direction: "asc" | "desc" } | null;
 
-const fieldClass = "ops-input h-9 px-3 text-sm";
+const fieldClass = "ops-input h-8 px-2.5 text-xs";
 
 function getActiveTone(isActive: boolean): UiTone {
   return isActive ? "success" : "danger";
@@ -366,43 +366,44 @@ export default function DeviceTable({
         <DataToolbar>
           <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ops-muted" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ops-muted" />
               <input
                 type="text"
                 placeholder="Search by device name, asset code, or IP address..."
                 value={searchQuery}
                 onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }}
-                className={`${fieldClass} w-full pl-9 pr-8`}
+                className={`${fieldClass} w-full pl-8 pr-8`}
               />
               {searchQuery && (
                 <IconButton
                   icon={<X aria-hidden="true" className="size-3.5" />}
                   label="Clear search"
                   onClick={() => { setSearchQuery(""); setCurrentPage(1); }}
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
                 />
               )}
             </div>
 
-            <div className="flex w-full items-center gap-2.5 overflow-x-auto pb-1 xl:w-auto xl:pb-0">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-ops-muted">
+            <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 xl:w-auto xl:pb-0">
+              <div className="flex items-center gap-1 text-xs font-medium text-ops-muted">
                 <Filter className="size-3.5" />
                 Filters
               </div>
               <select aria-label="Jenis aset" value={selectedAssetType} onChange={(event) => { setSelectedAssetType(event.target.value); setCurrentPage(1); }} className={fieldClass}><option value="">Semua aset</option><option value="standard">Standard</option><option value="pac">PAC / Cooling</option><option value="ups">UPS / Power</option></select>
               {canConvert && devices.some((d) => !d.assetType || d.assetType === "standard") && <ActionButton type="button" variant="secondary" size="sm" onClick={() => setConversionId(0)}>Konversi PAC/UPS</ActionButton>}
-              <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-36`}>
+              <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
                 <option value="">All Categories</option>
                 {uniqueCategories.map((category) => <option key={category} value={category}>{category}</option>)}
               </select>
-              <select value={selectedBrand} onChange={(event) => { setSelectedBrand(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-36`}>
+              <select value={selectedBrand} onChange={(event) => { setSelectedBrand(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
                 <option value="">All Brands</option>
                 {uniqueBrands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
               </select>
-              <select value={selectedRack} onChange={(event) => { setSelectedRack(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-36`}>
+              <select value={selectedRack} onChange={(event) => { setSelectedRack(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
                 <option value="">All Racks</option>
                 {uniqueRacks.map((rack) => <option key={rack} value={rack}>{rack}</option>)}
               </select>
-              <select value={selectedStatus} onChange={(event) => { setSelectedStatus(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
+              <select value={selectedStatus} onChange={(event) => { setSelectedStatus(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
                 <option value="">All Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -458,43 +459,43 @@ export default function DeviceTable({
                 return (
                   <Fragment key={rackName}>
                     {rackIndex > 0 && (
-                      <tr className="border-t-8 border-ops-bg bg-ops-bg select-none" aria-hidden="true">
-                        <td colSpan={9} className="p-0 h-3.5 bg-ops-bg" />
+                      <tr className="border-t-4 border-ops-bg bg-ops-bg select-none" aria-hidden="true">
+                        <td colSpan={9} className="p-0 h-2 bg-ops-bg" />
                       </tr>
                     )}
-                    <tr className={clsx("border-y shadow-xs transition-colors", theme.headerBg)}>
-                      <td colSpan={9} className={clsx("px-3.5 py-2.5 border-l-4", theme.leftBorder)}>
-                        <div className="sticky left-3 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <span className={clsx("flex size-7 shrink-0 items-center justify-center rounded-lg border shadow-xs", theme.iconBg, theme.badgeBorder, theme.iconText)}>
-                              {isUnassigned ? <PackageOpen className="size-4" /> : <Boxes className="size-4" />}
+                    <tr className={clsx("border-y transition-colors", theme.headerBg)}>
+                      <td colSpan={9} className={clsx("px-3.5 py-1.5 border-l-4", theme.leftBorder)}>
+                        <div className="sticky left-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className={clsx("flex size-6 shrink-0 items-center justify-center rounded border", theme.iconBg, theme.badgeBorder, theme.iconText)}>
+                              {isUnassigned ? <PackageOpen className="size-3.5" /> : <Boxes className="size-3.5" />}
                             </span>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={clsx("text-[13px] font-semibold tracking-[-0.01em]", theme.badgeText)}>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={clsx("text-[12.5px] font-semibold tracking-[-0.01em]", theme.badgeText)}>
                                 {rackName}
                               </span>
                               {rackLocation && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-ops-border bg-ops-surface px-2 py-0.5 text-[11px] font-medium text-ops-text shadow-xs">
+                                <span className="inline-flex items-center gap-1 rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
                                   <MapPin className="size-3 text-ops-accent" />
                                   {rackLocation}
                                 </span>
                               )}
                               {rackZone && (
-                                <span className="inline-flex items-center rounded-md border border-ops-border bg-ops-surface px-2 py-0.5 text-[11px] font-medium text-ops-text shadow-xs">
+                                <span className="inline-flex items-center rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
                                   Zone {rackZone}
                                 </span>
                               )}
                               {rackAuditable === false && (
-                                <span className="rounded-md border border-ops-border bg-ops-surface-raised px-2 py-0.5 text-[10px] font-semibold text-ops-muted">
+                                <span className="rounded border border-ops-border bg-ops-surface-raised px-1.5 py-0.5 text-[10px] font-semibold text-ops-muted">
                                   Non-Audit Rack
                                 </span>
                               )}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className={clsx("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums shadow-xs", theme.badgeBg, theme.badgeBorder, theme.badgeText)}>
+                            <span className={clsx("inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums", theme.badgeBg, theme.badgeBorder, theme.badgeText)}>
                               <Server className="size-3" />
-                              {rackDevices.length} {rackDevices.length === 1 ? "Perangkat" : "Perangkat"}
+                              {rackDevices.length} Perangkat
                             </span>
                           </div>
                         </div>
@@ -542,9 +543,11 @@ export default function DeviceTable({
                           </td>
                           <td className="px-2.5 py-2 text-xs text-ops-muted">
                             {device.brandLogo ? (
-                              <div className="flex items-center gap-1.5">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={device.brandLogo} alt={device.brandName || "Brand"} className="h-4.5 w-auto rounded bg-ops-surface p-0.5 object-contain" />
+                              <div className="flex items-center gap-2">
+                                <span className="ops-logo-chip shrink-0">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={device.brandLogo} alt={device.brandName || "Brand"} className="h-3.5 w-auto max-w-[56px] object-contain" />
+                                </span>
                                 <span>{device.brandName}</span>
                               </div>
                             ) : device.brandName ? (
@@ -559,7 +562,7 @@ export default function DeviceTable({
                             {device.rackName ? (
                               <div className="flex items-center gap-1.5">
                                 <span className={clsx(
-                                  "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold shadow-xs",
+                                  "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-semibold",
                                   theme.pillBg, theme.pillBorder, theme.pillText
                                 )}>
                                   <span className={clsx("size-1.5 rounded-full shrink-0", theme.dotColor)} />

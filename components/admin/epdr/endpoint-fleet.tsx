@@ -86,7 +86,7 @@ function DeviceIcon({ type, className }: { type: number | null; className?: stri
 type Filter = FleetQuery["filter"];
 
 function ProtectionDistribution({ posture, locale, t }: { posture: FleetPosture; locale: string; t: Translate }) {
-  const radius = 48;
+  const radius = 50;
   const circumference = 2 * Math.PI * radius;
   const segments = POSTURE_BUCKETS.filter((bucket) => posture.counts[bucket] > 0).map((bucket, index, visible) => ({
     bucket,
@@ -95,14 +95,14 @@ function ProtectionDistribution({ posture, locale, t }: { posture: FleetPosture;
   }));
   return (
     <div className="shrink-0">
-      <svg viewBox="0 0 128 128" className="size-36 -rotate-90" role="img" aria-label={segments.map(({ bucket }) => `${t(`bucket.${bucket}`)} ${posture.counts[bucket]}`).join(", ")}>
-        <circle cx="64" cy="64" r={radius} fill="none" strokeWidth="11" className="stroke-ops-surface-raised" />
+      <svg viewBox="0 0 128 128" className="size-32 -rotate-90" role="img" aria-label={segments.map(({ bucket }) => `${t(`bucket.${bucket}`)} ${posture.counts[bucket]}`).join(", ")}>
+        <circle cx="64" cy="64" r={radius} fill="none" strokeWidth="9" className="stroke-ops-surface-raised" />
         {segments.map(({ bucket, length, offset }) => (
-          <circle key={bucket} cx="64" cy="64" r={radius} fill="none" strokeWidth="11" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={-offset} className={bucketStroke[bucket]} />
+          <circle key={bucket} cx="64" cy="64" r={radius} fill="none" strokeWidth="9" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={-offset} className={bucketStroke[bucket]} />
         ))}
         <g transform="rotate(90 64 64)">
-          <text x="64" y="62" textAnchor="middle" className="fill-ops-text text-[27px] font-semibold tracking-[-1px] tabular-nums">{posture.protectedPct === null ? "—" : posture.protectedPct.toLocaleString(locale, { maximumFractionDigits: 1 })}<tspan className="fill-ops-muted text-[13px] font-medium">{posture.protectedPct === null ? "" : "%"}</tspan></text>
-          <text x="64" y="79" textAnchor="middle" className="fill-ops-muted text-[9px] font-medium">{t("fleetV2.protected")}</text>
+          <text x="64" y="61" textAnchor="middle" className="fill-ops-text font-mono text-[24px] font-semibold tracking-[-0.03em] tabular-nums">{posture.protectedPct === null ? "—" : posture.protectedPct.toLocaleString(locale, { maximumFractionDigits: 1 })}<tspan className="fill-ops-muted text-[12px] font-medium">{posture.protectedPct === null ? "" : "%"}</tspan></text>
+          <text x="64" y="78" textAnchor="middle" className="fill-ops-muted text-[9px] font-medium uppercase tracking-[0.04em]">{t("fleetV2.protected")}</text>
         </g>
       </svg>
     </div>

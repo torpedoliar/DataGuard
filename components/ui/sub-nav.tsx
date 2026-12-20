@@ -36,7 +36,7 @@ export default function SubNav({ items, className, label = "Section" }: { items:
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "relative flex h-10 items-center gap-2 rounded-t-md px-3 text-[13px] font-medium transition-colors [&_svg]:size-4",
+                  "relative flex h-9 items-center gap-1.5 rounded-t px-2.5 text-[12.5px] font-medium transition-colors [&_svg]:size-3.5",
                   active ? "text-ops-text" : "text-ops-muted hover:text-ops-text",
                 )}
               >

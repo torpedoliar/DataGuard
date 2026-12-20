@@ -19,8 +19,8 @@ export default async function EpdrOverviewPage() {
   setRequestLocale(locale);
   const t = await getTranslations("Epdr");
   const data = await getEpdrOverview();
-  if ("message" in data) return <main className="mx-auto max-w-[1600px] px-4 py-16 text-sm text-ops-muted">{data.message}</main>;
-  return <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+  if ("message" in data) return <main className="mx-auto max-w-[1920px] px-4 py-12 text-sm text-ops-muted">{data.message}</main>;
+  return <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-3 lg:px-6">
     <PageHeader eyebrow={t("eyebrow")} title={data.siteName || t("overview.title")}
       description={t("overview.description")} actions={<SecurityStatusPills context={data} locale={locale} />} />
     <EpdrNav isAdmin={data.isAdmin} />
@@ -28,9 +28,9 @@ export default async function EpdrOverviewPage() {
     <FreshnessWarning context={data} locale={locale} />
     {(data.connection === "syncing_first" || data.connection === "error" || data.connection === "stale") && <SyncRefresh key={data.siteName} waiting={data.connection === "syncing_first"} />}
     <OperationsOverview data={data} locale={locale} />
-    {data.isAdmin && <details className="ops-panel p-5">
-      <summary className="cursor-pointer text-sm font-medium text-ops-text">{t("overview.syncDetails")}</summary>
-      <div className="mt-4"><ReadSyncPanel enabled={data.connection !== "not_configured" && data.connection !== "disabled"} /></div>
+    {data.isAdmin && <details className="ops-panel p-3.5">
+      <summary className="cursor-pointer text-[13px] font-medium text-ops-text">{t("overview.syncDetails")}</summary>
+      <div className="mt-3"><ReadSyncPanel enabled={data.connection !== "not_configured" && data.connection !== "disabled"} /></div>
     </details>}
   </main>;
 }

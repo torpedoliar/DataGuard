@@ -28,19 +28,19 @@ export default function StatsCard({
   className?: string;
 }) {
   return (
-    <div className={clsx("ops-panel p-4", className)}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={clsx("ops-panel p-3.5", className)}>
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ops-muted">{label}</p>
-          <div className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">{value}</div>
+          <p className="text-[11.5px] font-medium uppercase tracking-[0.04em] text-ops-muted">{label}</p>
+          <div className="mt-1.5 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">{value}</div>
         </div>
         {icon && (
-          <div className={clsx("flex size-8 shrink-0 items-center justify-center rounded-md [&_svg]:size-4", iconToneClasses[tone])}>
+          <div className={clsx("flex size-7 shrink-0 items-center justify-center rounded [&_svg]:size-3.5", iconToneClasses[tone])}>
             {icon}
           </div>
         )}
       </div>
-      {meta && <div className="mt-3 text-xs text-ops-muted">{meta}</div>}
+      {meta && <div className="mt-1.5 text-[11.5px] text-ops-muted">{meta}</div>}
     </div>
   );
 }

@@ -81,6 +81,31 @@ describe("client reads", () => {
     expect(captured!.search).toContain("$count=true");
   });
 
+  it("sends OData $top/$skip/$filter on unmanageddevices, tasks, and stops security event export when page < pageSize", async () => {
+    const captured: URL[] = [];
+    const { fetchImpl, calls } = routedFetch((url) => {
+      if (url.pathname === TOKEN_PATH) return tokenResponse();
+      captured.push(url);
+      if (url.pathname.endsWith("/unmanageddevices")) return json({ data: [{ unmanaged_device_id: "u-1" }], total_items: 1 });
+      if (url.pathname.endsWith("/tasks")) return json({ data: [{ id: "t-1", name: "Scan" }] });
+      if (url.pathname.includes("/securityevents/")) return json({ data: [{ device_id: "d-1", threat_name: "Test" }] });
+      throw new Error(`unexpected ${url.toString()}`);
+    });
+
+    const client = createWatchGuardClient(creds, { fetch: fetchImpl, sleep: vi.fn().mockResolvedValue(undefined) });
+    await client.listUnmanagedDevices({ top: 1000, skip: 0 });
+    await client.listTasks({ top: 50, filter: "41003 Eq 1" });
+    const events = [];
+    for await (const ev of client.iterateSecurityEvents(1, 1, { pageSize: 100 })) events.push(ev);
+
+    expect(captured[0]!.search).toContain("$top=1000");
+    expect(captured[0]!.search).toContain("$skip=0");
+    expect(captured[1]!.search).toContain("$top=50");
+    expect(captured[1]!.search).toContain("$filter=41003");
+    expect(events).toHaveLength(1);
+    expect(apiCalls(calls)).toHaveLength(3);
+  });
+
   it("paginates iterateDevices until total_items is reached", async () => {
     const { fetchImpl, calls } = routedFetch((url) => {
       if (url.pathname === TOKEN_PATH) return tokenResponse();

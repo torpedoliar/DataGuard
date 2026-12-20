@@ -36,7 +36,7 @@ export default function StatusBadge({
   return (
     <span
       className={clsx(
-        "inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 text-xs font-medium leading-none",
+        "inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded border px-1.5 text-[11px] font-medium leading-none tracking-[0.01em] tabular-nums",
         toneClasses[tone],
         className,
       )}

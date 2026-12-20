@@ -4,12 +4,11 @@ import ActionButton from "@/components/ui/action-button";
 import DataToolbar from "@/components/ui/data-toolbar";
 import EmptyState from "@/components/ui/empty-state";
 import PageHeader from "@/components/ui/page-header";
-import StatsCard from "@/components/ui/stats-card";
 import { incidentSeverities, incidentStatuses, type IncidentSeverity, type IncidentStatus } from "@/lib/incidents";
 import { verifySession } from "@/lib/session";
-import { AlertTriangle, CalendarClock, CircleAlert, Filter, ShieldAlert } from "lucide-react";
+import { Filter, ShieldAlert } from "lucide-react";
 import { redirect } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 function parseStatus(value: string | string[] | undefined): IncidentStatus | undefined {
   return typeof value === "string" && incidentStatuses.includes(value as IncidentStatus)
@@ -44,7 +43,6 @@ export default async function IncidentListPage({
   const { getLocale } = await import("next-intl/server");
   const locale = await getLocale();
   setRequestLocale(locale);
-  const t = await getTranslations("Incidents");
 
   const params = await searchParams;
   const filters: IncidentListFilters = {
@@ -61,35 +59,47 @@ export default async function IncidentListPage({
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-5 px-4 py-6 lg:px-8">
+    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Resolve / Incidents"
         title="Incident center"
         description="Assigned remediation queue for checklist Warning and Error items."
       />
 
-      <section className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatsCard label="Open" value={stats.open} tone="info" icon={<CircleAlert />} />
-        <StatsCard label="Critical" value={stats.critical} tone="danger" icon={<ShieldAlert />} />
-        <StatsCard label="Due today" value={stats.dueToday} tone="warning" icon={<CalendarClock />} />
-        <StatsCard label="Overdue" value={stats.overdue} tone="orange" icon={<AlertTriangle />} />
+      <section className="ops-panel grid grid-cols-2 divide-x divide-y divide-ops-border overflow-hidden lg:grid-cols-4 lg:divide-y-0">
+        {[
+          { label: "Open", value: stats.open, dot: "bg-ops-info" },
+          { label: "Critical", value: stats.critical, dot: "bg-ops-danger" },
+          { label: "Due today", value: stats.dueToday, dot: "bg-ops-warning" },
+          { label: "Overdue", value: stats.overdue, dot: "bg-ops-orange" },
+        ].map((item) => (
+          <div key={item.label} className="px-4 py-3">
+            <div className="flex items-center gap-1.5">
+              <span aria-hidden className={`size-1.5 rounded-full ${item.dot}`} />
+              <span className="text-[11.5px] font-medium uppercase tracking-[0.04em] text-ops-muted">{item.label}</span>
+            </div>
+            <p className="mt-1.5 font-mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ops-text tabular-nums">
+              {item.value}
+            </p>
+          </div>
+        ))}
       </section>
 
       <DataToolbar>
         <form className="flex w-full flex-wrap items-center gap-2" action="/admin/incidents">
-          <div className="flex items-center gap-2 text-[13px] font-medium text-ops-muted">
-            <Filter className="size-4" aria-hidden />
+          <div className="flex items-center gap-1.5 text-xs font-medium text-ops-muted">
+            <Filter className="size-3.5" aria-hidden />
             Filters
           </div>
-          <select name="status" defaultValue={filters.status ?? ""} className="ops-input h-9 min-w-36 px-3 text-sm">
+          <select name="status" defaultValue={filters.status ?? ""} className="ops-input h-8 min-w-32 px-2.5 text-xs">
             <option value="">All status</option>
             {incidentStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
           </select>
-          <select name="severity" defaultValue={filters.severity ?? ""} className="ops-input h-9 min-w-36 px-3 text-sm">
+          <select name="severity" defaultValue={filters.severity ?? ""} className="ops-input h-8 min-w-32 px-2.5 text-xs">
             <option value="">All severity</option>
             {incidentSeverities.map((severity) => <option key={severity} value={severity}>{severity}</option>)}
           </select>
-          <select name="due" defaultValue={filters.due ?? ""} className="ops-input h-9 min-w-36 px-3 text-sm">
+          <select name="due" defaultValue={filters.due ?? ""} className="ops-input h-8 min-w-32 px-2.5 text-xs">
             <option value="">Any due date</option>
             <option value="today">Due today</option>
             <option value="overdue">Overdue</option>
@@ -98,12 +108,12 @@ export default async function IncidentListPage({
             Filter
           </ActionButton>
           {filters.pressure && (
-            <span className="inline-flex h-8 items-center rounded-md border border-ops-danger/25 bg-ops-danger-soft px-2.5 text-xs font-medium text-ops-danger">
+            <span className="inline-flex h-7 items-center rounded border border-ops-danger/25 bg-ops-danger-soft px-2 text-xs font-medium text-ops-danger">
               Critical + Overdue
             </span>
           )}
           {filters.active && !filters.status && (
-            <span className="inline-flex h-8 items-center rounded-md border border-ops-info/25 bg-ops-info-soft px-2.5 text-xs font-medium text-ops-info">
+            <span className="inline-flex h-7 items-center rounded border border-ops-info/25 bg-ops-info-soft px-2 text-xs font-medium text-ops-info">
               Active (Unverified)
             </span>
           )}
@@ -112,6 +122,9 @@ export default async function IncidentListPage({
               Reset
             </ActionButton>
           )}
+          <span className="ml-auto font-mono text-[11px] tabular-nums text-ops-subtle">
+            {rows.length} {rows.length === 1 ? "incident" : "incidents"}
+          </span>
         </form>
       </DataToolbar>
 

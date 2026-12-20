@@ -72,4 +72,70 @@ describe("WatchGuard response schemas", () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) expect((parsed.data as Record<string, unknown>).future_field).toEqual({ nested: true });
   });
+
+  it("tolerates JSON null for optional fields across device, protection, unmanaged, event, and incident payloads", () => {
+    const d = deviceSchema.parse({
+      device_id: "dev-null",
+      host_name: "OFFLINE-HOST",
+      ip_address: null,
+      platform_id: null,
+      operating_system: null,
+      device_type: null,
+      agent_version: null,
+      group_path: null,
+      last_connection: null,
+    });
+    expect(d.ip_address).toBeUndefined();
+    expect(d.platform_id).toBeUndefined();
+
+    const p = protectionStatusSchema.parse({
+      device_id: "dev-null",
+      accumulated_protection_status: null,
+      adaptive_defense_status: null,
+      file_antivirus_status: null,
+      firewall_status: null,
+      protection_engine_update_status: null,
+      knowledge_catalog_update_status: null,
+      reboot_requested: null,
+      reinstall_protection_requested: null,
+      reinstall_agent_requested: null,
+    });
+    expect(p.reboot_requested).toBeUndefined();
+
+    const u = unmanagedDeviceSchema.parse({
+      unmanaged_device_id: "um-1",
+      device_id: null,
+      host_name: null,
+      ip_address: null,
+      status: null,
+      installation_error: null,
+      last_seen: null,
+    });
+    expect(u.status).toBeUndefined();
+
+    const ev = securityEventSchema.parse({
+      device_id: "dev-null",
+      host_name: null,
+      event_type: 1,
+      threat_name: null,
+      file_path: null,
+      md5: null,
+      detected_at: null,
+    });
+    expect(ev.threat_name).toBeUndefined();
+
+    const inc = threatSyncIncidentSchema.parse({
+      id: "inc-1",
+      category: null,
+      type: null,
+      threatScore: null,
+      severity: null,
+      status: null,
+      entities: null,
+      recommended_actions: null,
+      remediated: null,
+    });
+    expect(inc.entities).toBeUndefined();
+    expect(inc.remediated).toBeUndefined();
+  });
 });
