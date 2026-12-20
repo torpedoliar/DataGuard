@@ -239,7 +239,8 @@ export function renderEmailSubject(
 // workers), then the structured Settings-UI fields (host/port/security/
 // user/pass — Outlook-style form), then the legacy smtp_url column, then the
 // localhost dev default. Transporters are cached per resolved config.
-let transporter: nodemailer.Transporter | null = null;
+type MailTransporter = ReturnType<typeof nodemailer.createTransport>;
+let transporter: MailTransporter | null = null;
 let transporterUrl: string | null = null;
 
 type StoredSmtp = {
@@ -319,7 +320,7 @@ async function resolveSmtpFrom(): Promise<string> {
   );
 }
 
-async function getTransporter(): Promise<nodemailer.Transporter> {
+async function getTransporter(): Promise<MailTransporter> {
   const { url, requireTls } = await resolveSmtpUrl();
   if (!transporter || transporterUrl !== url) {
     transporter = nodemailer.createTransport({

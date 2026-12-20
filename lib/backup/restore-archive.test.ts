@@ -1,4 +1,4 @@
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { restoreBackupArchive } from "./restore-archive";
 
 async function makeArchive(includeDump: boolean, extraEntries: { name: string; content: string }[] = []): Promise<Buffer> {
-  const archive = archiver("zip");
+  const archive = new ZipArchive();
   const chunks: Buffer[] = [];
   const stream = new PassThrough();
   stream.on("data", (chunk: Buffer) => chunks.push(chunk));

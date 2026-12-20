@@ -1,4 +1,4 @@
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { createReadStream, createWriteStream, existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -40,7 +40,7 @@ export async function buildBackupArchive(options: BuildBackupOptions): Promise<v
       throw new Error(`pg_dump failed: ${dump.stderr.toString().trim()}`);
     }
 
-    const archive = archiver("zip", { zlib: { level: 6 } });
+    const archive = new ZipArchive({ zlib: { level: 6 } });
     const finished = new Promise<void>((resolve, reject) => {
       archive.on("error", reject);
       options.output.on("error", reject);

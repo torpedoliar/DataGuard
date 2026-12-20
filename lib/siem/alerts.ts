@@ -198,7 +198,7 @@ export async function sendPendingSiemAlerts() {
   let failed = 0;
 
   // Create transporter once if needed
-  let transporter: nodemailer.Transporter | null = null;
+  let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
   if (alerts.some(a => a.channel === "email")) {
     transporter = nodemailer.createTransport(getEnv().SMTP_URL ?? "smtp://localhost:1025");
   }
