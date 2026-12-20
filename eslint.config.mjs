@@ -26,6 +26,14 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-require-imports": "off",
     },
   },
+  {
+    // Promoted to errors in eslint-config-next@16.5.3 across pre-existing
+    // client components; keep as warnings for gradual cleanup.
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/purity": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;

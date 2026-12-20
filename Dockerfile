@@ -19,6 +19,7 @@ COPY --from=postgres:15-alpine /usr/local/lib/libpq.so.5.15 /usr/local/lib/libpq
 FROM base AS builder
 WORKDIR /app
 COPY package.json package-lock.json* ./
+COPY vendor ./vendor
 # npm ci hits the registry; a transient ECONNRESET aborts the build unless
 # npm retries harder than its 2-attempt default. Bump retries/backoff so a
 # flaky link doesn't fail a 2-5 min image rebuild.
