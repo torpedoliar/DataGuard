@@ -60,6 +60,10 @@ export type WatchGuardClientOptions = {
   credentialRevision?: number;
   /** Isolated token cache shared only within one connection diagnostic. */
   cacheScope?: object;
+  /** Per-request timeout in ms (defaults to 30s; diagnostics can use a shorter cap). */
+  timeoutMs?: number;
+  /** Max retry attempts on transient errors (defaults to 3; diagnostics can use 0). */
+  maxRetries?: number;
 };
 
 function defaultSleep(ms: number): Promise<void> {
@@ -129,6 +133,8 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
   const now = options.now ?? (() => Date.now());
   const sleep = options.sleep ?? defaultSleep;
   const revision = options.credentialRevision ?? 0;
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+  const maxRetries = options.maxRetries ?? MAX_RETRIES;
 
   function baseUrlFor(
     path: string,
@@ -162,7 +168,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
           Accept: "application/json",
         },
         redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       const name = (error as { name?: string }).name;
@@ -226,7 +232,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
     assertWatchGuardRequest("GET", url);
 
     const key = authCacheKey(creds, revision);
-    const tokenOpts = { credentialRevision: revision, fetch: fetchImpl, now, cacheScope: options.cacheScope };
+    const tokenOpts = { credentialRevision: revision, fetch: fetchImpl, now, cacheScope: options.cacheScope, timeoutMs };
     let token = (await getToken(creds, tokenOpts)).token;
     let refreshed = false;
 
@@ -245,7 +251,7 @@ export function createWatchGuardClient(creds: WatchGuardCredentials, options: Wa
           refreshed = true;
           continue;
         }
-        if (isRetryable(err.kind) && attempt < MAX_RETRIES) {
+        if (isRetryable(err.kind) && attempt < maxRetries) {
           const scheduled = BACKOFF_MS[attempt] ?? BACKOFF_MS[BACKOFF_MS.length - 1]!;
           const delay = err.retryAfterMs !== null ? Math.min(Math.max(err.retryAfterMs, scheduled), RETRY_AFTER_CAP_MS) : scheduled;
           await sleep(delay);

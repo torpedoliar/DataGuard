@@ -11,7 +11,7 @@ import { routing } from "@/i18n/routing";
 export const runtime = "nodejs";
 
 // 1. Specify protected and public routes
-const protectedRoutes = ["/checklist", "/report", "/admin", "/grid", "/audit"];
+const protectedRoutes = ["/checklist", "/report", "/admin", "/grid", "/audit", "/compliance", "/profile", "/about"];
 const publicRoutes = ["/login"];
 
 // Routes that bypass CSRF protection: health/metrics are public-ish probes,

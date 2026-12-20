@@ -212,6 +212,16 @@ describe("credential input safeguards", () => {
     expect(result).toMatchObject({ success: true });
     expect(mocks.inserts[0]).toMatchObject({ rwAccessId: null, rwPassword: null, roAccessId: null, roPassword: null });
   });
+
+  it("rejects saving credentials without an API key on a new connection", async () => {
+    mocks.selectQueue = [[], []];
+    const result = await saveWatchGuardConnection(undefined, saveForm({
+      watchguardRoAccessId: "ACCESS-RO",
+      watchguardRoPassword: "ro-password",
+    }));
+    expect(result).toMatchObject({ message: expect.stringContaining("API Key") });
+    expect(mocks.inserts).toHaveLength(0);
+  });
 });
 
 describe("saveWatchGuardConnection persistence", () => {
@@ -375,6 +385,16 @@ describe("testWatchGuardConnection diagnostics", () => {
     expect(result.message).toContain("belum layak (not_configured)");
     expect(result.message).toContain("RO:unresolved=partial_read_credentials");
   });
+
+  it("allows EPDR activation when only threatSync fails with 403/404", async () => {
+    mocks.selectQueue = [[existingRow()]];
+    const checks = serviceChecks();
+    checks.threatSync = { ok: false, status: 403, kind: "forbidden", message: "forbidden", stage: "rest" };
+    mocks.testConnection.mockResolvedValueOnce({ configured: true, read: checks, credentialSources: { read: "ro" } });
+    const result = await testWatchGuardConnection(undefined, form({ watchguardSiteId: 1 }));
+    expect(result.ok).toBe(true);
+    expect(result.message).toContain("RO:threatSync=gagal(stage=rest, HTTP 403, kind=forbidden, opsional)");
+  });
 });
 
 describe("testWatchGuardConnection action", () => {
@@ -382,12 +402,13 @@ describe("testWatchGuardConnection action", () => {
     mocks.selectQueue = [
       [existingRow()], // the connection row look-up
     ];
+    mocks.testConnection.mockResolvedValueOnce({ configured: true, read: serviceChecks() });
     const result = await testWatchGuardConnection(undefined, form({ watchguardSiteId: "1" }));
     expect(mocks.testConnection).toHaveBeenCalledWith(1);
     expect(result).toMatchObject({ ok: true, testedCredentialRevision: 2, testedAccountRevision: 1 });
     expect(mocks.updates[0]).toMatchObject({
       lastTestAt: expect.any(Date),
-      lastTestResult: { configured: true, read: {}, credentialRevision: 2, accountRevision: 1 },
+      lastTestResult: { configured: true, read: serviceChecks(), credentialRevision: 2, accountRevision: 1 },
     });
     const query = new PgDialect().sqlToQuery(mocks.updateWhere[0]);
     expect(query.sql).toContain('"credential_revision" =');

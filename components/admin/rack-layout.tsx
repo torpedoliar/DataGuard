@@ -11,6 +11,7 @@ import EmptyState from "@/components/ui/empty-state";
 import ActionButton from "@/components/ui/action-button";
 import type { FilteredRack } from "@/lib/rack-filter";
 import { compareRackOrder, moveRack, type OrderedRack } from "@/lib/rack-order";
+import { getCookieValue } from "@/lib/csrf";
 
 type DragKind = "device" | "rack" | null;
 const rackDragId = (name: string) => `rack:${name}`;
@@ -254,9 +255,12 @@ export default function RackLayout({ racks, hasFilters, onResetFilters, onSelect
         if (!targetRack || !targetPosition) return;
 
         try {
-            const response = await fetch("/admin/rack/api/update-position", {
+            const csrfToken = getCookieValue(document.cookie, "csrf");
+            const headers: Record<string, string> = { "Content-Type": "application/json" };
+            if (csrfToken) headers["x-csrf-token"] = csrfToken;
+            const response = await fetch("/api/admin/rack/update-position", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers,
                 body: JSON.stringify({ deviceId, rackName: targetRack, rackPosition: targetPosition }),
             });
             if (response.ok) { window.location.reload(); }

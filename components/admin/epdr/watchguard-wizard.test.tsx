@@ -117,6 +117,13 @@ describe("WatchGuard wizard regression", () => {
     data.sites[0].lastTestResult = { ...result(), write: { ...result().read, auth: { ...passed, ok: false, skipped: true } } };
     expect(button("settings.activate").props.disabled).toBe(false);
   });
+  it("allows activation when threatSync is unlicensed (403/404) while EPDR passes", () => {
+    data.sites[0].lastTestResult = {
+      ...result(),
+      read: { ...result().read, threatSync: { ok: false, status: 403, kind: "forbidden", message: "forbidden", stage: "rest" } },
+    };
+    expect(button("settings.activate").props.disabled).toBe(false);
+  });
   it.each([{ ok: false }, { ok: true }])("keeps a response without tested revisions invalidated: %j", async (response) => {
     state.test.mockResolvedValue(response);
     click("settings.saveAndTest"); await Promise.all(state.tasks);

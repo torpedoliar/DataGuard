@@ -798,6 +798,7 @@
       "customMinutes": "Setiap {n} menit",
       "passed": "OK",
       "failed": "Gagal",
+      "optionalUnavailable": "Opsional (tidak berlisensi)",
       "skipped": "Tidak diuji",
       "stage": "Tahap",
       "httpStatus": "HTTP",
@@ -813,7 +814,8 @@
         "disabled": "Koneksi dijeda; sinkronisasi background berhenti.",
         "missing_write_credentials": "Pasangan RW lengkap belum dikonfigurasi. Pembacaan RO tetap dapat diaktifkan; perubahan tidak tersedia.",
         "unknown_region": "Pilih region WatchGuard yang didukung.",
-        "partial_read_credentials": "Kredensial RO belum lengkap. Isi Access ID dan password pasangannya bersama-sama."
+        "partial_read_credentials": "Kredensial RO belum lengkap. Isi Access ID dan password pasangannya bersama-sama.",
+        "decryption_failed": "Kredensial tersimpan gagal didekripsi. Pastikan AI_KEY_ENCRYPTION_SECRET sesuai atau simpan ulang kredensial."
       },
       "testStale": "Rincian koneksi berubah atau hasil tes sudah kedaluwarsa. Simpan dan tes kembali sebelum mengaktifkan."
     },

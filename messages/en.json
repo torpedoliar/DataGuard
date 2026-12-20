@@ -798,6 +798,7 @@
       "customMinutes": "Every {n} minutes",
       "passed": "OK",
       "failed": "Failed",
+      "optionalUnavailable": "Optional (unlicensed)",
       "skipped": "Not tested",
       "stage": "Stage",
       "httpStatus": "HTTP",
@@ -813,7 +814,8 @@
         "disabled": "This connection is paused; background sync is stopped.",
         "missing_write_credentials": "No complete RW pair is configured. RO reads can still be enabled; writes are unavailable.",
         "unknown_region": "Select a supported WatchGuard region.",
-        "partial_read_credentials": "RO credentials are incomplete. Enter the matching Access ID and password together."
+        "partial_read_credentials": "RO credentials are incomplete. Enter the matching Access ID and password together.",
+        "decryption_failed": "Saved credentials could not be decrypted. Verify AI_KEY_ENCRYPTION_SECRET or re-enter your credentials."
       },
       "testStale": "Connection details changed or this result is outdated. Save and test again before activating."
     },

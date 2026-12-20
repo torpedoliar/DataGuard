@@ -34,7 +34,7 @@ export type WatchGuardConnectionRow = {
 };
 
 export type CredentialSource = "ro" | "rw";
-export type ResolveReason = "not_configured" | "disabled" | "missing_write_credentials" | "unknown_region" | "partial_read_credentials";
+export type ResolveReason = "not_configured" | "disabled" | "missing_write_credentials" | "unknown_region" | "partial_read_credentials" | "decryption_failed";
 
 export type ResolvedConnection =
   | {
@@ -113,7 +113,7 @@ export async function resolveWatchGuardConnection(
     password = decryptString(passwordCipher);
     if (row.apiKey) apiKey = decryptString(row.apiKey);
   } catch {
-    return { ok: false, reason: "not_configured" };
+    return { ok: false, reason: "decryption_failed" };
   }
 
   return {
@@ -151,7 +151,8 @@ async function toServiceTest(check: () => Promise<unknown>, stage: "oauth" | "re
     // Provider bodies and arbitrary exception messages are not safe UI output.
     const status = error instanceof WatchGuardError ? error.status : null;
     const kind = error instanceof WatchGuardError ? error.kind : "network";
-    return { ok: false, status, kind, stage, message: `${stage === "oauth" ? "OAuth" : "REST"} check failed${status !== null ? ` (HTTP ${status})` : ""}.` };
+    const detail = status !== null ? ` (HTTP ${status})` : kind ? ` (${kind})` : "";
+    return { ok: false, status, kind, stage, message: `${stage === "oauth" ? "OAuth" : "REST"} check failed${detail}.` };
   }
 }
 
@@ -192,9 +193,16 @@ export const connectionTestDeps: ConnectionTestDeps = {
   resolve: (siteId, options) => resolveWatchGuardConnection(siteId, options),
   buildClient: createWatchGuardClient,
   checkTarget(credentials, options) {
-    const client = createWatchGuardClient(credentials, options);
+    // Interactive connection diagnostics use a bounded timeout and zero retries
+    // so an unreachable WatchGuard region fails fast instead of hanging the UI.
+    const probeOptions: WatchGuardClientOptions = {
+      ...options,
+      timeoutMs: options.timeoutMs ?? 12_000,
+      maxRetries: options.maxRetries ?? 0,
+    };
+    const client = createWatchGuardClient(credentials, probeOptions);
     return {
-      getToken: () => getToken(credentials, options),
+      getToken: () => getToken(credentials, probeOptions),
       getAccount: () => client.getAccount(),
       getLicenses: () => client.getLicenses(),
       listIncidents: () => client.listIncidents({ limit: 1 }),

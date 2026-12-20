@@ -76,9 +76,9 @@ describe("resolveWatchGuardConnection", () => {
     expect(await resolveWatchGuardConnection(1, { deps: { getRow } })).toMatchObject({ ok: false, reason: "unknown_region" });
   });
 
-  it("reports not_configured when a stored secret cannot be decrypted", async () => {
+  it("reports decryption_failed when a stored secret cannot be decrypted", async () => {
     getRow.mockResolvedValue(row({ roPassword: "not-an-envelope" }));
-    expect(await resolveWatchGuardConnection(1, { deps: { getRow } })).toMatchObject({ ok: false, reason: "not_configured" });
+    expect(await resolveWatchGuardConnection(1, { deps: { getRow } })).toMatchObject({ ok: false, reason: "decryption_failed" });
   });
 });
 

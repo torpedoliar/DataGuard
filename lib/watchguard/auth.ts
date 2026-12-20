@@ -28,6 +28,7 @@ export type AuthOptions = AuthDeps & {
   credentialRevision?: number;
   fresh?: boolean;
   cacheScope?: object;
+  timeoutMs?: number;
 };
 
 function cacheFor(scope?: object) {
@@ -62,6 +63,7 @@ export function tokenFormBody(): string {
 async function requestToken(
   creds: WatchGuardCredentials,
   deps: Required<AuthDeps>,
+  timeoutMs = 30_000,
 ): Promise<TokenResult> {
   const url = `https://${regionHost(creds.region)}/oauth/token`;
   const body = tokenFormBody();
@@ -81,7 +83,7 @@ async function requestToken(
       },
       body,
       redirect: "manual",
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     const name = (error as { name?: string }).name;
@@ -135,7 +137,7 @@ export async function getToken(
   };
   // A standalone fresh request is deliberately uncached. A diagnostic can
   // instead share an isolated scope with its subsequent REST checks.
-  if (options.fresh) return requestToken(creds, deps);
+  if (options.fresh) return requestToken(creds, deps, options.timeoutMs);
   const { tokenCache, inFlight } = cacheFor(options.cacheScope);
   const key = authCacheKey(creds, options.credentialRevision ?? 0);
 
@@ -147,7 +149,7 @@ export async function getToken(
   const existing = inFlight.get(key);
   if (existing) return existing;
 
-  const request = requestToken(creds, deps)
+  const request = requestToken(creds, deps, options.timeoutMs)
     .then((result) => {
       tokenCache.set(key, { token: result.token, expiresAt: result.expiresAt });
       return result;

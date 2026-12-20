@@ -1,16 +1,17 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-// Mock pg before importing the route
 const mockQuery = vi.fn();
-const mockEnd = vi.fn().mockResolvedValue(undefined);
+const mockPoolOn = vi.fn();
+let poolConstructorCount = 0;
 
 vi.mock("pg", () => {
   class Pool {
     query: (...args: unknown[]) => unknown;
-    end: () => Promise<unknown>;
+    on: (...args: unknown[]) => void;
     constructor() {
+      poolConstructorCount++;
       this.query = (...args: unknown[]) => mockQuery(...args);
-      this.end = () => mockEnd();
+      this.on = (...args: unknown[]) => mockPoolOn(...args);
     }
   }
   return { Pool };
@@ -25,8 +26,6 @@ import { GET } from "@/app/api/health/route";
 describe("GET /api/health", () => {
   beforeEach(() => {
     mockQuery.mockReset();
-    mockEnd.mockReset();
-    mockEnd.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -43,8 +42,6 @@ describe("GET /api/health", () => {
     expect(body.status).toBe("ok");
     expect(body.db).toBe("ok");
     expect(typeof body.timestamp).toBe("string");
-    // Must end the pool even on success
-    expect(mockEnd).toHaveBeenCalledTimes(1);
   });
 
   it("returns 503 with status=degraded and db=down when DB query fails", async () => {
@@ -56,34 +53,18 @@ describe("GET /api/health", () => {
     const body = await res.json();
     expect(body.status).toBe("degraded");
     expect(body.db).toBe("down");
-    // The error field is sanitized — the raw pg message must not leak.
     expect(body.error).toBe("db: down");
-    // Must end the pool even on failure
-    expect(mockEnd).toHaveBeenCalledTimes(1);
   });
 
-  it("calls pool.end() on both success and failure paths", async () => {
-    // success path
+  it("reuses a singleton Pool across multiple health checks", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
     const okRes = await GET();
     expect(okRes.status).toBe(200);
-    expect(mockEnd).toHaveBeenCalledTimes(1);
 
-    // failure path
     mockQuery.mockRejectedValueOnce(new Error("boom"));
     const failRes = await GET();
     expect(failRes.status).toBe(503);
-    expect(mockEnd).toHaveBeenCalledTimes(2);
-  });
 
-  it("still returns 503 even if pool.end() throws", async () => {
-    mockQuery.mockRejectedValueOnce(new Error("db down"));
-    mockEnd.mockRejectedValueOnce(new Error("end failed"));
-
-    const res = await GET();
-    expect(res.status).toBe(503);
-    const body = await res.json();
-    expect(body.status).toBe("degraded");
-    expect(body.db).toBe("down");
+    expect(poolConstructorCount).toBe(1);
   });
 });

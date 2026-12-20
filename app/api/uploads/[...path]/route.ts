@@ -1,12 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { db } from "@/db";
+import { verifySession } from "@/lib/session";
 import {
     detectUploadType,
     getUploadExtension,
     getUploadMimeType,
     getUploadRoot,
 } from "@/lib/upload";
+
+async function isPublicBrandingAsset(uploadUrl: string): Promise<boolean> {
+    try {
+        const settings = await db.query.globalSettings.findFirst({
+            columns: { logoPath: true, faviconPath: true },
+        });
+        return Boolean(settings && (settings.logoPath === uploadUrl || settings.faviconPath === uploadUrl));
+    } catch {
+        return false;
+    }
+}
 
 const SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -56,6 +69,13 @@ export async function GET(
         return errorResponse("Invalid path", 400);
     }
 
+    const uploadUrl = `/uploads/${segments.join("/")}`;
+    const session = await verifySession();
+    const isPublicAsset = session ? false : await isPublicBrandingAsset(uploadUrl);
+    if (!session && !isPublicAsset) {
+        return errorResponse("Unauthorized", 401);
+    }
+
     try {
         const fileBuffer = await fs.readFile(filePath);
         const originalName = segments[segments.length - 1];
@@ -87,7 +107,9 @@ export async function GET(
                 ...SECURITY_HEADERS,
                 "Content-Type": contentType,
                 "Content-Disposition": `inline; filename="${safeContentDispositionName(originalName, getUploadExtension(detectedType))}"`,
-                "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
+                "Cache-Control": isPublicAsset
+                    ? "public, max-age=86400, stale-while-revalidate=86400"
+                    : "private, max-age=3600",
             },
         });
     } catch {

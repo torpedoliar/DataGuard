@@ -5,13 +5,27 @@ import { buildDatabaseUrl } from "@/lib/database-url";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+let _healthPool: Pool | null = null;
+
+function getHealthPool(): Pool {
+  if (!_healthPool) {
+    const pool = new Pool({
+      connectionString: buildDatabaseUrl(),
+      max: 1,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 2_000,
+    });
+    pool.on("error", (err) => {
+      console.error("[HEALTH] Pool error:", err);
+    });
+    _healthPool = pool;
+  }
+  return _healthPool;
+}
+
 export async function GET() {
-  const pool = new Pool({
-    connectionString: buildDatabaseUrl(),
-    connectionTimeoutMillis: 2000,
-  });
   try {
-    await pool.query("SELECT 1");
+    await getHealthPool().query("SELECT 1");
     return NextResponse.json({
       status: "ok",
       db: "ok",
@@ -29,7 +43,5 @@ export async function GET() {
       },
       { status: 503 },
     );
-  } finally {
-    await pool.end().catch(() => {});
   }
 }

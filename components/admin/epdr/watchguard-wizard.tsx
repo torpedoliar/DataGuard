@@ -20,11 +20,20 @@ function CredentialDetails({ result, mode }: { result: TestResult; mode: "read" 
   const t = useTranslations("Epdr");
   const source = result.credentialSources?.[mode];
   const reason = result.unresolved?.[mode] ?? (!result.configured ? result.reason : undefined);
-  const knownReason = reason && ["not_configured", "disabled", "missing_write_credentials", "unknown_region", "partial_read_credentials"].includes(reason);
+  const knownReason = reason && ["not_configured", "disabled", "missing_write_credentials", "unknown_region", "partial_read_credentials", "decryption_failed"].includes(reason);
   return <p className="text-xs text-ops-muted">
     {(source === "ro" || source === "rw") && <span>{t("settings.source")}: {t(`settings.credentialSource.${source}`)}</span>}
     {knownReason && <span>{t(`settings.resolveReason.${reason}`)}</span>}
   </p>;
+}
+
+const SAFE_ERROR_KINDS = new Set([
+  "auth", "forbidden", "not_found", "rate_limited", "server", "network", "timeout", "invalid_response", "bad_request", "unresolved",
+]);
+
+function isOptionalThreatSyncFailure(service: string, check?: ServiceTest): boolean {
+  if (service !== "threatSync" || !check || check.ok || check.skipped) return false;
+  return check.status === 403 || check.status === 404 || check.kind === "forbidden" || check.kind === "not_found";
 }
 
 const SENSITIVE_FIELDS = ["watchguardApiKey", "watchguardRoAccessId", "watchguardRoPassword", "watchguardRwAccessId", "watchguardRwPassword"];
@@ -93,24 +102,28 @@ function Checklist({ checks }: { checks: Checks }) {
     <ul className="mt-3 divide-y divide-ops-border overflow-hidden rounded-md border border-ops-border">
       {services.map((s) => {
         const check = checks[s];
+        const optionalFailure = isOptionalThreatSyncFailure(s, check);
         return (
           <li key={s} className="flex items-center gap-3 bg-ops-surface px-3 py-2.5">
             <span
               className={clsx(
                 "flex size-5 shrink-0 items-center justify-center rounded-full",
-                check.skipped ? "bg-ops-surface-raised text-ops-muted" : check.ok ? "bg-ops-success-soft text-ops-success" : "bg-ops-danger-soft text-ops-danger",
+                check.skipped ? "bg-ops-surface-raised text-ops-muted" : check.ok ? "bg-ops-success-soft text-ops-success" : optionalFailure ? "bg-ops-warning-soft text-ops-warning" : "bg-ops-danger-soft text-ops-danger",
               )}
               aria-hidden
             >
               {check.ok ? <Check className="size-3.5" /> : <CircleAlert className="size-3.5" />}
             </span>
             <span className="flex-1 text-[13px] text-ops-text">{t(`service.${s}`)}</span>
-            <span className={clsx("text-[12.5px]", check.skipped ? "text-ops-muted" : check.ok ? "text-ops-success" : "text-ops-danger")}>
-              {check.skipped ? t("settings.skipped") : check.ok ? t("settings.passed") : t("settings.failed")}
+            <span className={clsx("text-[12.5px]", check.skipped ? "text-ops-muted" : check.ok ? "text-ops-success" : optionalFailure ? "text-ops-warning" : "text-ops-danger")}>
+              {check.skipped ? t("settings.skipped") : check.ok ? t("settings.passed") : optionalFailure ? t("settings.optionalUnavailable") : t("settings.failed")}
               {check.stage && ["oauth", "rest", "resolve"].includes(check.stage) && (
                 <span className="ml-2">{t("settings.stage")}: {check.stage}</span>
               )}
               {typeof check.status === "number" && <span className="ml-2">{t("settings.httpStatus")}: {check.status}</span>}
+              {!check.ok && !check.skipped && check.kind && SAFE_ERROR_KINDS.has(check.kind) && (
+                <span className="ml-2">({check.kind})</span>
+              )}
               {!check.ok && check.kind === "invalid_response" &&
                 /^WatchGuard incidents?: (invalid field type \((?:id|category|type|threatScore|threat_score|severity|status|entities|recommended_actions|remediated|item|count)\)|missing items or groups\._default array)$/.test(check.message) && (
                   <span className="mt-1 block max-w-72 text-xs">{check.message}</span>
@@ -144,10 +157,12 @@ function SiteWizard({ site, onBack }: { site: WatchGuardSiteConfig; onBack: () =
     Number.isInteger(result?.accountRevision);
   const checks = currentTest ? result?.read : undefined;
   const checksPassed = (group: Checks | undefined) => Boolean(group &&
-    (["auth", "account", "endpointSecurity", "threatSync"] as const).every((key) => {
+    (["auth", "account", "endpointSecurity"] as const).every((key) => {
       const check = group[key];
       return check?.ok === true && !check.skipped;
-    }));
+    }) &&
+    ((group.threatSync?.ok === true && !group.threatSync.skipped) ||
+      isOptionalThreatSyncFailure("threatSync", group.threatSync)));
   // RO-only installations may activate reads, but configured RW credentials
   // must pass too; an unrelated successful read test cannot hide RW failure.
   const allPassed = checksPassed(checks) && (!site.rwConfigured || checksPassed(result?.write));

@@ -208,6 +208,11 @@ export async function saveWatchGuardConnection(prevState: unknown, formData: For
     if (Boolean(rwAccessId) !== rwPasswordPresent || Boolean(roAccessId) !== roPasswordPresent) {
       return { message: "Access ID dan password harus diisi berpasangan untuk kredensial RO/RW." };
     }
+    const hasAnyCredentials = Boolean(rwAccessId || roAccessId);
+    const apiKeyPresent = Boolean(d.apiKey || existing?.apiKey);
+    if (hasAnyCredentials && !apiKeyPresent) {
+      return { message: "WatchGuard API Key wajib diisi saat menyimpan kredensial." };
+    }
 
     const accountChanged = !existing || existing.region !== d.region || existing.accountId !== d.accountId;
     const credentialChanged =
@@ -336,7 +341,8 @@ export async function testWatchGuardConnection(prevState: unknown, formData: For
       testedCredentialRevision,
       testedAccountRevision,
     };
-  } catch {
+  } catch (error) {
+    console.error("[watchguard] testWatchGuardConnection failed:", error instanceof Error ? error.name : "unknown");
     return { ok: false, message: "Tes koneksi gagal. Silakan coba lagi." };
   }
 }
@@ -349,9 +355,22 @@ export async function testActiveSiteWatchGuardConnection() {
   return testWatchGuardConnection(null, fd);
 }
 
+function isThreatSyncOptionalFailure(check?: ServiceChecks["threatSync"]): boolean {
+  if (!check || check.ok || check.skipped) return false;
+  return check.status === 403 || check.status === 404 || check.kind === "forbidden" || check.kind === "not_found";
+}
+
 function isAllOk(result: Awaited<ReturnType<typeof testConnection>>): boolean {
   if (!result.configured || result.unresolved?.read) return false;
-  const all = (checks?: ServiceChecks) => checks && Object.values(checks).every((s) => s.ok && !s.skipped);
+  const all = (checks?: ServiceChecks) => {
+    if (!checks) return false;
+    const requiredOk = (["auth", "account", "endpointSecurity"] as const).every(
+      (svc) => checks[svc]?.ok && !checks[svc]?.skipped,
+    );
+    if (!requiredOk) return false;
+    const ts = checks.threatSync;
+    return Boolean((ts?.ok && !ts.skipped) || isThreatSyncOptionalFailure(ts));
+  };
   if (!all(result.read)) return false;
   // A read-only setup is valid: missing RW credentials are not a failed probe.
   if (result.unresolved?.write === "missing_write_credentials") return true;
@@ -362,7 +381,7 @@ function isAllOk(result: Awaited<ReturnType<typeof testConnection>>): boolean {
 function toTestSummary(result: Awaited<ReturnType<typeof testConnection>>): string {
   // Never include provider messages or arbitrary exception text in the summary.
   const safeReason = (reason: string) => [
-    "not_configured", "disabled", "missing_write_credentials", "unknown_region", "partial_read_credentials",
+    "not_configured", "disabled", "missing_write_credentials", "unknown_region", "partial_read_credentials", "decryption_failed",
   ].includes(reason) ? reason : "unresolved";
   const parts: string[] = [];
   if (!result.configured) {
@@ -382,10 +401,11 @@ function toTestSummary(result: Awaited<ReturnType<typeof testConnection>>): stri
       const details: string[] = [];
       if (s.stage === "oauth" || s.stage === "rest" || s.stage === "resolve") details.push(`stage=${s.stage}`);
       if (typeof s.status === "number" && Number.isInteger(s.status) && s.status >= 100 && s.status <= 599) details.push(`HTTP ${s.status}`);
-      if (s.kind && ["auth", "forbidden", "not_found", "rate_limited", "server", "network", "timeout", "invalid_response", "read_only_blocked", "unresolved"].includes(s.kind)) {
+      if (s.kind && ["auth", "forbidden", "not_found", "rate_limited", "server", "network", "timeout", "invalid_response", "bad_request", "read_only_blocked", "unresolved"].includes(s.kind)) {
         details.push(`kind=${s.kind}`);
       }
-      parts.push(`${label}:${svc}=${s.skipped ? "SKIPPED" : s.ok ? "OK" : "gagal"}${details.length ? `(${details.join(", ")})` : ""}`);
+      const optionalNote = svc === "threatSync" && isThreatSyncOptionalFailure(s) ? ", opsional" : "";
+      parts.push(`${label}:${svc}=${s.skipped ? "SKIPPED" : s.ok ? "OK" : "gagal"}${details.length ? `(${details.join(", ")}${optionalNote})` : ""}`);
     }
   }
   return parts.join(" · ") || "Tidak ada hasil tes layanan.";
