@@ -8,6 +8,8 @@ export interface QueuedAuditItem {
   status: 'OK' | 'NOT OK';
   remarks: string;
   photoFile?: File;
+  photoName?: string;
+  photoType?: string;
 }
 
 export interface QueuedAudit {

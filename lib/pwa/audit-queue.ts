@@ -4,8 +4,14 @@ import { getDb, type QueuedAudit } from './db';
 // add UNIQUE(siteId,checkDate,shift) at DB level (rung 3), surface error to user on replay.
 export async function enqueue(payload: Omit<QueuedAudit, 'localId' | 'clientCreatedAt' | 'status' | 'attempts'>) {
   const db = await getDb();
+  const items = payload.items.map((item) => ({
+    ...item,
+    photoName: item.photoName ?? item.photoFile?.name,
+    photoType: item.photoType ?? item.photoFile?.type,
+  }));
   return db.add('auditQueue', {
     ...payload,
+    items,
     clientCreatedAt: new Date().toISOString(),
     status: 'pending',
     attempts: 0,
@@ -30,8 +36,9 @@ function auditToFormData(audit: QueuedAudit): FormData {
     fd.set(`remarks-${item.deviceId}`, item.remarks || '');
     if (item.photoFile) {
       // Reconstruct File from stored File/Blob so arrayBuffer() works server-side.
-      const file = new File([item.photoFile], item.photoFile.name || `photo-${item.deviceId}.jpg`, {
-        type: item.photoFile.type || 'image/jpeg',
+      // Use explicit photoName/photoType because structured clone drops File.name in Node 22/some WebViews.
+      const file = new File([item.photoFile], item.photoName || item.photoFile.name || `photo-${item.deviceId}.jpg`, {
+        type: item.photoType || item.photoFile.type || 'image/jpeg',
       });
       fd.set(`photo-${item.deviceId}`, file);
     }
