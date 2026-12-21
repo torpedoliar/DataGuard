@@ -10,9 +10,12 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
-import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Edit2, Search, Trash2, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import PageHeader from "@/components/ui/page-header";
+import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Edit2, MapPin, Plus, Search, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
+import AddLocationForm from "./add-location-form";
 import EditLocationModal from "./edit-location-modal";
 import RoomLayoutEditor from "./room-layout-editor";
 
@@ -31,7 +34,16 @@ type SortDir = "asc" | "desc";
 
 const fieldClass = "ops-input h-9 px-3 text-sm";
 
-export default function LocationTable({ locations, canEditLayout = false }: { locations: Location[]; canEditLayout?: boolean }) {
+export default function LocationTable({
+  locations,
+  canEditLayout = false,
+  showHeader = false,
+}: {
+  locations: Location[];
+  canEditLayout?: boolean;
+  showHeader?: boolean;
+}) {
+  const [addingLocation, setAddingLocation] = useState(false);
   const [layoutRoomId, setLayoutRoomId] = useState<number | null>(null);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -89,7 +101,26 @@ export default function LocationTable({ locations, canEditLayout = false }: { lo
   }, [locations, search, sortKey, sortDir]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {showHeader && (
+        <PageHeader
+          eyebrow="Infrastructure / Locations"
+          title="Location management"
+          description="Manage data center rooms, zones, and temperature thresholds for equipment mapping."
+          actions={
+            <>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                <MapPin aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                <span className="font-mono font-semibold tabular-nums text-ops-text">{locations.length}</span>
+                <span>locations</span>
+              </span>
+              <ActionButton type="button" size="sm" icon={<Plus aria-hidden="true" className="size-3.5" />} onClick={() => setAddingLocation(true)}>
+                Add Location
+              </ActionButton>
+            </>
+          }
+        />
+      )}
       {errorMsg && (
         <div className="flex items-center gap-2 rounded-md border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-[13px] text-ops-danger" role="alert">
           <AlertCircle aria-hidden="true" className="size-4" /> {errorMsg}
@@ -165,6 +196,16 @@ export default function LocationTable({ locations, canEditLayout = false }: { lo
         </DataTable>
       </DataTableFrame>
 
+      {addingLocation && (
+        <Modal
+          open={addingLocation}
+          onClose={() => setAddingLocation(false)}
+          title="Add new location"
+          panelClassName="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+        >
+          <AddLocationForm inModal onSuccess={() => setAddingLocation(false)} />
+        </Modal>
+      )}
       {editingLocation && <EditLocationModal location={editingLocation} onClose={() => setEditingLocation(null)} />}
       {layoutRoomId !== null && <RoomLayoutEditor roomId={layoutRoomId} onClose={() => setLayoutRoomId(null)} />}
     </div>

@@ -9,7 +9,13 @@ import { Plus } from "lucide-react";
 const fieldClass = "ops-input h-9 w-full px-3 text-sm";
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ops-muted";
 
-export default function AddVlanForm() {
+export default function AddVlanForm({
+    inModal = false,
+    onSuccess,
+}: {
+    inModal?: boolean;
+    onSuccess?: () => void;
+} = {}) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [vlanId, setVlanId] = useState("");
@@ -49,6 +55,7 @@ export default function AddVlanForm() {
                 setSubnet("");
                 setDescription("");
                 router.refresh();
+                onSuccess?.();
                 setTimeout(() => setSuccess(null), 3000);
             } catch (err: unknown) {
                 const error = err as Error;
@@ -57,14 +64,16 @@ export default function AddVlanForm() {
         });
     };
 
-    return (
-        <form onSubmit={handleSubmit} className="ops-panel p-6">
-            <h3 className="mb-4 flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">
-                <Plus className="size-4 text-ops-accent" />
-                Add new VLAN
-            </h3>
+    const formContent = (
+        <form onSubmit={handleSubmit} className={inModal ? "space-y-4" : "ops-panel p-6"}>
+            {!inModal && (
+                <h3 className="mb-4 flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">
+                    <Plus className="size-4 text-ops-accent" />
+                    Add new VLAN
+                </h3>
+            )}
 
-            <div className="grid gap-6 md:grid-cols-4">
+            <div className={inModal ? "grid gap-4 sm:grid-cols-2" : "grid gap-6 md:grid-cols-4"}>
                 <div>
                     <label htmlFor="vlanId" className={labelClass}>
                         VLAN ID *
@@ -130,11 +139,13 @@ export default function AddVlanForm() {
             {error && <p className="mt-4 text-[13px] text-ops-danger">{error}</p>}
             {success && <p className="mt-4 text-[13px] text-ops-success">{success}</p>}
 
-            <div className="mt-6 flex justify-end">
+            <div className={inModal ? "flex justify-end pt-1" : "mt-6 flex justify-end"}>
                 <ActionButton type="submit" isPending={isPending} icon={<Plus className="size-4" />}>
                     Add VLAN
                 </ActionButton>
             </div>
         </form>
     );
+
+    return formContent;
 }

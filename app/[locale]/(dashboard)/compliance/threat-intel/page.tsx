@@ -50,9 +50,9 @@ export default async function ThreatIntelPage({
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
-        eyebrow="Compliance / Threat intelligence"
+        eyebrow="Security / Threat Intelligence"
         title="Threat intelligence"
         description={`Vulnerability intake dan bukti penanganan untuk ${siteName}.`}
       />
@@ -63,6 +63,6 @@ export default async function ThreatIntelPage({
         currentSiteName={siteName}
         devices={deviceOptions}
       />
-    </main>
+    </div>
   );
 }

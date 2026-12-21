@@ -4,6 +4,7 @@ import { getNetworkDocSettings } from "@/actions/network-doc-settings";
 import { getNcmSettings } from "@/actions/ncm-settings";
 import { getWatchGuardSettings } from "@/actions/watchguard-settings";
 import SettingsForm from "@/components/admin/settings-form";
+import SettingsTabs from "@/components/admin/settings-tabs";
 import SiemAiSettingsForm from "@/components/admin/siem-ai-settings-form";
 import SiemIngestSettingsForm from "@/components/admin/siem-ingest-settings-form";
 import NcmSettingsForm from "@/components/admin/ncm-settings-form";
@@ -14,7 +15,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import PageHeader from "@/components/ui/page-header";
 
 export const metadata = {
-    title: "Global Settings | DataGuard Admin",
+    title: "Global Settings",
     description: "Manage application branding and Telegram alerts.",
 };
 
@@ -41,14 +42,29 @@ export default async function SettingsPage() {
         getWatchGuardSettings(),
     ]);
 
-    return (
-        <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
-            <PageHeader eyebrow="Admin / Settings" title={t("title")} description={t("description")} />
-            <SettingsForm initialData={settings} />
+    const hasSiem = !("message" in siemIngestSettings) || !("message" in siemAiSettings);
+    const siemContent = hasSiem ? (
+        <>
             {!("message" in siemIngestSettings) && <SiemIngestSettingsForm initialData={siemIngestSettings} />}
             {!("message" in siemAiSettings) && <SiemAiSettingsForm initialData={siemAiSettings} />}
-            {!("message" in ncmSettings) && <NcmSettingsForm initialData={ncmSettings} networkDoc={"message" in networkDocSettings ? undefined : networkDocSettings} />}
-            {!("message" in watchGuardSettings) && <WatchGuardSettingsCard data={watchGuardSettings} />}
-        </main>
+        </>
+    ) : undefined;
+    const ncmContent = !("message" in ncmSettings) ? (
+        <NcmSettingsForm initialData={ncmSettings} networkDoc={"message" in networkDocSettings ? undefined : networkDocSettings} />
+    ) : undefined;
+    const epdrContent = !("message" in watchGuardSettings) ? (
+        <WatchGuardSettingsCard data={watchGuardSettings} />
+    ) : undefined;
+
+    return (
+        <div className="mx-auto flex w-full max-w-5xl animate-enter flex-col gap-4 px-4 py-4 lg:px-6">
+            <PageHeader eyebrow="Global / Settings" title={t("title")} description={t("description")} />
+            <SettingsTabs
+                general={<SettingsForm initialData={settings} />}
+                siem={siemContent}
+                ncm={ncmContent}
+                epdr={epdrContent}
+            />
+        </div>
     );
 }

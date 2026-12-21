@@ -69,18 +69,25 @@
     "openNavigation": "Buka navigasi",
     "closeNavigation": "Tutup navigasi",
     "endpointSecurity": "Endpoint Security",
-    "threats": "Ancaman"
+    "threats": "Ancaman",
+    "reportSchedules": "Jadwal Laporan",
+    "threatIntel": "Intelijen Ancaman"
   },
   "AdminMenu": {
     "devices": "Perangkat",
     "brands": "Merek",
     "categories": "Kategori",
     "locations": "Lokasi",
+    "picGroups": "Grup PIC",
     "racks": "Rak",
     "rackManagement": "Manajemen Rak",
     "rackLayout": "Tata Letak Rak",
     "vlans": "VLAN",
     "network": "Jaringan",
+    "networkDocs": "Dokumen Jaringan",
+    "ncm": "NCM",
+    "ncmFleet": "Armada NCM",
+    "ncmHistory": "Riwayat Konfigurasi",
     "auditLog": "Log Audit",
     "emailLog": "Log Email",
     "users": "Pengguna",
@@ -88,6 +95,7 @@
     "siteManagement": "Manajemen Situs",
     "settings": "Pengaturan",
     "globalSettings": "Pengaturan Global",
+    "backupRestore": "Backup & Restore",
     "systemUpdate": "Pembaruan Sistem"
   },
   "Settings": {
@@ -98,7 +106,7 @@
     "aiAnalysis": "Analisis AI"
   },
   "DeviceGroups": {
-    "pageEyebrow": "Admin / Tata Kelola",
+    "pageEyebrow": "Infrastruktur / Grup PIC",
     "pageTitle": "Grup PIC",
     "pageDescription": "Kelompokkan perangkat berdasarkan PIC penanggung jawab sehingga satu grup berbagi satu pemilik. Perangkat terikat ke grup, PIC mewarisi dari grup.",
     "groupCount": "{count} grup",

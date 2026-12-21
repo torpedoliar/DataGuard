@@ -35,15 +35,21 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
 
+  const iconUrl = settings.faviconPath || settings.logoPath;
+
   return {
     title: {
       template: `%s | ${settings.appName}`,
       default: settings.appName,
     },
     description: "Data Center Audit Management System",
-    icons: settings.faviconPath ? {
-      icon: settings.faviconPath
-    } : undefined,
+    icons: iconUrl
+      ? {
+          icon: iconUrl,
+          shortcut: iconUrl,
+          apple: iconUrl,
+        }
+      : undefined,
   };
 }
 

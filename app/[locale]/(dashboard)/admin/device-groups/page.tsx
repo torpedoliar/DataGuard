@@ -23,19 +23,19 @@ export default async function DeviceGroupsPage() {
   const groups = await getDeviceGroups();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow={t("pageEyebrow")}
         title={t("pageTitle")}
         description={t("pageDescription")}
         actions={
-          <div className="inline-flex items-center gap-2 rounded-md border border-ops-border bg-ops-surface px-3 py-2 text-sm tabular-nums text-ops-muted">
-            <Users className="size-4 text-ops-accent" />
+          <div className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs tabular-nums text-ops-muted">
+            <Users className="size-3.5 text-ops-accent" />
             {t("groupCount", { count: groups.length })}
           </div>
         }
       />
       <DeviceGroupsClient initialGroups={groups} />
-    </main>
+    </div>
   );
 }

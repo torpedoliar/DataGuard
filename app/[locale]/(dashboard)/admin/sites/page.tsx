@@ -6,7 +6,9 @@ import { migrateToMultiSite } from "@/actions/migrate-multisite";
 import SiteTelegramChats from "@/components/admin/site-telegram-chats";
 import ActionButton from "@/components/ui/action-button";
 import { DataTable, DataTableBody, DataTableFrame, DataTableHead } from "@/components/ui/data-table";
+import DataToolbar from "@/components/ui/data-toolbar";
 import EmptyState from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
 import PageHeader from "@/components/ui/page-header";
 import StatusBadge from "@/components/ui/status-badge";
 import { Building2, Plus, Pencil, Trash2, Users, Loader2, UserPlus, ShieldCheck, X, Send, Search, ArrowUp, ArrowDown } from "lucide-react";
@@ -171,15 +173,22 @@ export default function SiteManagementPage() {
     };
 
     return (
-        <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
             <PageHeader
-                eyebrow="Admin / Sites"
+                eyebrow="Global / Sites"
                 title="Site management"
                 description="Kelola data center / lokasi site dan user yang ditugaskan."
                 actions={
-                    <ActionButton type="button" onClick={startAdd} icon={<Plus aria-hidden="true" className="size-4" />}>
-                        Tambah Site
-                    </ActionButton>
+                    <>
+                        <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                            <Building2 aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                            <span className="font-mono font-semibold tabular-nums text-ops-text">{sites.length}</span>
+                            <span>sites</span>
+                        </span>
+                        <ActionButton type="button" size="sm" onClick={startAdd} icon={<Plus aria-hidden="true" className="size-3.5" />}>
+                            Add Site
+                        </ActionButton>
+                    </>
                 }
             />
 
@@ -194,13 +203,14 @@ export default function SiteManagementPage() {
                 </div>
             )}
 
-            {/* Add / Edit Form */}
-            {(showAddForm || editSite) && (
-                <div className="ops-panel p-5">
-                    <h2 className="mb-4 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">
-                        {editSite ? "Edit Site" : "Tambah Site Baru"}
-                    </h2>
-                    <div className="grid gap-4 md:grid-cols-2">
+            {/* Add / Edit Form Modal */}
+            <Modal
+                open={showAddForm || Boolean(editSite)}
+                onClose={() => { setShowAddForm(false); setEditSite(null); }}
+                title={editSite ? "Edit Site" : "Add New Site"}
+                panelClassName="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+            >
+                <div className="grid gap-4 md:grid-cols-2">
                         <div>
                             <label htmlFor="site-name" className={labelClass}>Nama Site *</label>
                             <input id="site-name" value={formName} onChange={e => setFormName(e.target.value)} className={fieldClass} placeholder="Data Center Jakarta" />
@@ -233,44 +243,45 @@ export default function SiteManagementPage() {
                             <p className={hintClass}>Gunakan format desimal, contoh: 106.8456</p>
                         </div>
                     </div>
-                    <div className="mt-4 flex gap-2">
-                        <ActionButton type="button" onClick={editSite ? handleUpdate : handleAdd} isPending={isPending} icon={editSite ? undefined : <Plus aria-hidden="true" className="size-4" />}>
-                            {isPending ? null : editSite ? "Simpan" : "Tambah"}
-                        </ActionButton>
+                    <div className="mt-4 flex justify-end gap-2">
                         <ActionButton type="button" variant="secondary" onClick={() => { setShowAddForm(false); setEditSite(null); }}>
                             Batal
                         </ActionButton>
+                        <ActionButton type="button" onClick={editSite ? handleUpdate : handleAdd} isPending={isPending} icon={editSite ? undefined : <Plus aria-hidden="true" className="size-4" />}>
+                            {isPending ? null : editSite ? "Simpan" : "Tambah"}
+                        </ActionButton>
                     </div>
-                </div>
-            )}
+            </Modal>
 
             {/* Sites Table */}
             <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-                        <div className="relative w-full sm:w-64">
-                            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ops-muted" />
-                            <input
-                                value={siteSearch}
-                                onChange={e => setSiteSearch(e.target.value)}
-                                placeholder="Search sites..."
-                                aria-label="Search sites"
-                                className="ops-input h-9 w-full pl-9 pr-8 text-sm"
-                            />
-                            {siteSearch && (
-                                <button type="button" onClick={() => setSiteSearch("")} aria-label="Clear search" title="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ops-muted transition-colors hover:text-ops-text">
-                                    <X aria-hidden="true" className="size-3.5" />
-                                </button>
-                            )}
+                <DataToolbar>
+                    <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-1 flex-wrap items-center gap-2">
+                            <div className="relative w-full sm:w-72">
+                                <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ops-muted" />
+                                <input
+                                    value={siteSearch}
+                                    onChange={e => setSiteSearch(e.target.value)}
+                                    placeholder="Search sites..."
+                                    aria-label="Search sites"
+                                    className="ops-input h-8 w-full pl-8 pr-8 text-xs"
+                                />
+                                {siteSearch && (
+                                    <button type="button" onClick={() => setSiteSearch("")} aria-label="Clear search" title="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-ops-muted transition-colors hover:text-ops-text">
+                                        <X aria-hidden="true" className="size-3.5" />
+                                    </button>
+                                )}
+                            </div>
+                            <select value={siteStatusFilter} onChange={e => setSiteStatusFilter(e.target.value)} aria-label="Filter status" className="ops-input h-8 px-2.5 text-xs">
+                                <option value="All">All Status</option>
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
                         </div>
-                        <select value={siteStatusFilter} onChange={e => setSiteStatusFilter(e.target.value)} aria-label="Filter status" className="ops-input h-9 px-3 text-sm">
-                            <option value="All">All Status</option>
-                            <option value="Active">Active</option>
-                            <option value="Inactive">Inactive</option>
-                        </select>
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-ops-muted">{filteredSites.length} of {sites.length} sites</span>
                     </div>
-                    <span className="shrink-0 text-xs font-medium tabular-nums text-ops-muted">{filteredSites.length} of {sites.length} sites</span>
-                </div>
+                </DataToolbar>
 
                 {filteredSites.length === 0 ? (
                     <EmptyState
@@ -450,6 +461,6 @@ export default function SiteManagementPage() {
                     </div>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

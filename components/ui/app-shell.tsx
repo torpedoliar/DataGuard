@@ -16,6 +16,7 @@ import {
   ChevronsUpDown,
   CircleAlert,
   ClipboardCheck,
+  DatabaseBackup,
   Download,
   FolderTree,
   Grid3X3,
@@ -55,6 +56,9 @@ import { ThemeToggle, applyTheme } from "@/components/ui/theme-toggle";
 import CommandPalette, { type CommandItem } from "@/components/ui/command-palette";
 import NotificationCenter from "@/components/ui/notification-center";
 import NcmFleetNavBadge from "@/components/admin/ncm-fleet-nav-badge";
+import AppLogo from "@/components/ui/app-logo";
+import { OfflineBanner } from "@/components/mobile/offline-banner";
+import { BottomNav } from "@/components/mobile/bottom-nav";
 
 type SiteInfo = { id: number; name: string; code: string };
 type NavMode = "rail" | "accordion";
@@ -93,6 +97,7 @@ const iconMap: Record<string, LucideIcon> = {
   settings: Settings,
   "shield-alert": ShieldAlert,
   "shield-check": ShieldCheck,
+  "database-backup": DatabaseBackup,
   download: Download,
   "calendar-clock": CalendarClock,
 };
@@ -307,14 +312,7 @@ export default function AppShell({
 
   const brandMark = (
     <Link href="/checklist" className="flex min-w-0 items-center gap-2" title={appSettings.appName}>
-      {appSettings.logoPath ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={appSettings.logoPath} alt={appSettings.appName} className="size-6 shrink-0 rounded object-contain" />
-      ) : (
-        <span className="flex size-6 shrink-0 items-center justify-center rounded bg-ops-accent text-ops-accent-fg">
-          <Server className="size-3.5" />
-        </span>
-      )}
+      <AppLogo logoPath={appSettings.logoPath} appName={appSettings.appName} size="sm" />
     </Link>
   );
 
@@ -419,14 +417,7 @@ export default function AppShell({
     <aside className="flex h-full min-h-0 flex-col border-r border-ops-border bg-ops-surface">
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-ops-border px-3">
         <Link href="/checklist" className="flex min-w-0 items-center gap-2" title={appSettings.appName}>
-          {appSettings.logoPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={appSettings.logoPath} alt={appSettings.appName} className="size-6 shrink-0 rounded object-contain" />
-          ) : (
-            <span className="flex size-6 shrink-0 items-center justify-center rounded bg-ops-accent text-ops-accent-fg">
-              <Server className="size-3.5" />
-            </span>
-          )}
+          <AppLogo logoPath={appSettings.logoPath} appName={appSettings.appName} size="sm" />
           <span className="truncate text-[13.5px] font-semibold tracking-[-0.01em] text-ops-text">{appSettings.appName}</span>
         </Link>
         {!isMobile ? (
@@ -535,6 +526,7 @@ export default function AppShell({
 
       {/* Main Content Column */}
       <div className={clsx("min-h-dvh transition-[padding] duration-150 ease-out", navMode === "rail" ? "lg:pl-[52px]" : "lg:pl-52")}>
+        <OfflineBanner />
         <header className="sticky top-0 z-30 border-b border-ops-border bg-ops-surface/95 backdrop-blur-md supports-[backdrop-filter]:bg-ops-surface/85">
           {/* 44px Compact Top Bar */}
           <div className="flex h-11 items-center justify-between gap-2 px-3 lg:px-5">
@@ -547,6 +539,14 @@ export default function AppShell({
               >
                 <Menu className="size-4" />
               </button>
+
+              <Link
+                href="/checklist"
+                className="flex shrink-0 items-center gap-1.5 lg:hidden"
+                title={appSettings.appName}
+              >
+                <AppLogo logoPath={appSettings.logoPath} appName={appSettings.appName} size="sm" />
+              </Link>
 
               {navMode === "rail" && (
                 <Link href="/checklist" className="hidden items-center gap-1.5 pr-1 text-[13px] font-semibold tracking-[-0.01em] text-ops-text lg:flex">
@@ -775,9 +775,10 @@ export default function AppShell({
           )}
         </header>
 
-        <main id="main-content" className={navMode === "rail" ? "min-h-[calc(100dvh-80px)]" : "min-h-[calc(100dvh-44px)]"}>
+        <main id="main-content" className={clsx("pb-16 md:pb-0", navMode === "rail" ? "min-h-[calc(100dvh-80px)]" : "min-h-[calc(100dvh-44px)]")}>
           {children}
         </main>
+        <BottomNav />
       </div>
 
       <CommandPalette

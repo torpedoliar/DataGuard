@@ -17,9 +17,11 @@ describe("app navigation", () => {
     const hrefs = getAppNavigation("admin").flatMap((group) => group.items.map((item) => item.href));
     expect(hrefs).toContain("/admin");
     expect(hrefs).toContain("/admin/incidents");
+    expect(hrefs).toContain("/admin/device-groups");
     expect(hrefs).toContain("/admin/ncm");
     expect(hrefs).not.toContain("/admin/settings"); // global settings are superadmin-only
     expect(hrefs).not.toContain("/admin/sites");
+    expect(hrefs).not.toContain("/admin/backup");
   });
 
   it("shows global management items to superadmins", () => {
@@ -27,6 +29,7 @@ describe("app navigation", () => {
     expect(hrefs).toContain("/admin/users");
     expect(hrefs).toContain("/admin/sites");
     expect(hrefs).toContain("/admin/settings");
+    expect(hrefs).toContain("/admin/backup");
     expect(hrefs).toContain("/admin/update");
   });
 });

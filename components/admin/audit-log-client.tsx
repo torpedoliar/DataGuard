@@ -116,15 +116,15 @@ export default function AuditLogClient({
     };
 
     return (
-        <div className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
             <PageHeader
-                eyebrow="Admin / Governance"
+                eyebrow="Records / Audit Log"
                 title="Audit log"
                 description={`Rekam jejak seluruh aktivitas sistem ${appName}`}
                 actions={
-                    <div className="inline-flex items-center gap-2 rounded-md border border-ops-border bg-ops-surface px-3 py-2 text-sm tabular-nums text-ops-muted">
-                        <Activity aria-hidden="true" className="size-4 text-ops-info" />
-                        Total <strong className="font-semibold text-ops-text">{total.toLocaleString()}</strong> aktivitas tercatat
+                    <div className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs tabular-nums text-ops-muted">
+                        <Activity aria-hidden="true" className="size-3.5 text-ops-info" />
+                        Total <strong className="font-mono font-semibold text-ops-text">{total.toLocaleString()}</strong> aktivitas
                     </div>
                 }
             />

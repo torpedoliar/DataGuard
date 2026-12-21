@@ -62,7 +62,7 @@ export default async function SiemFindingsPage({
   return (
     <>
       <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 pb-20 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
         <PageHeader
           eyebrow="Security / SIEM"
           title="SIEM findings & incidents"
@@ -133,7 +133,7 @@ export default async function SiemFindingsPage({
         ) : (
           <SiemFindingTable findings={findings} users={assignableUsers} highlightId={highlightId} />
         )}
-      </main>
+      </div>
     <BottomNav />
     </>
   );

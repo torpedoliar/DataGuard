@@ -12,7 +12,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const metadata = {
-  title: "EPDR settings | DataGuard",
+  title: "EPDR Settings",
 };
 
 export default async function EpdrSettingsPage() {
@@ -27,13 +27,13 @@ export default async function EpdrSettingsPage() {
 
   const data = await getEpdrSettings();
   if ("message" in data) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</main>;
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</div>;
   }
 
   const assignees = await getAssignableIncidentUsers();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader eyebrow={t("eyebrow")} title={ux("title")} description={t("detection.description")} />
 
       <EpdrNav isAdmin />
@@ -69,6 +69,6 @@ export default async function EpdrSettingsPage() {
       <section id="settings-notifications" className="scroll-mt-6">
         <NotificationSettings />
       </section>
-    </main>
+    </div>
   );
 }

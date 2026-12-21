@@ -15,7 +15,7 @@ export default async function SiemSourcesPage() {
   const data = await getSiemSources();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Security / SIEM"
         title="SIEM source management"
@@ -45,6 +45,6 @@ export default async function SiemSourcesPage() {
           <SiemSourceTable sources={data.sources} devices={data.devices} />
         </section>
       )}
-    </main>
+    </div>
   );
 }

@@ -94,6 +94,7 @@ export default async function SelectSitePage() {
                 sites={sitesWithCoords}
                 username={session.username}
                 appName={appSettings.appName}
+                logoPath={appSettings.logoPath}
                 defaultSelectedId={defaultSelectedId}
             />
 

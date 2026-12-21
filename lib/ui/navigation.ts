@@ -27,7 +27,7 @@ const operateItems: NavItem[] = [
 const resolveItems: NavItem[] = [
   { href: "/admin/incidents", label: "Incidents", labelKey: "incidents", ns: "Nav", icon: "circle-alert" },
   { href: "/report", label: "Reports", labelKey: "reports", ns: "Nav", icon: "chart-column" },
-  { href: "/report/schedules", label: "Report Schedules", icon: "calendar-clock" },
+  { href: "/report/schedules", label: "Report Schedules", labelKey: "reportSchedules", ns: "Nav", icon: "calendar-clock" },
 ];
 
 const siemItems: NavItem[] = [
@@ -35,7 +35,7 @@ const siemItems: NavItem[] = [
 ];
 
 const complianceItems: NavItem[] = [
-  { href: "/compliance/threat-intel", label: "Threat Intelligence", icon: "shield-check" },
+  { href: "/compliance/threat-intel", label: "Threat Intelligence", labelKey: "threatIntel", ns: "Nav", icon: "shield-check" },
 ];
 
 // EPDR monitor items are read-only and visible to site staff, admin and
@@ -49,14 +49,15 @@ const infrastructureItems: NavItem[] = [
   { href: "/admin/rack-manage", label: "Racks", labelKey: "racks", ns: "AdminMenu", icon: "boxes" },
   { href: "/admin/rack", label: "Rack Layout", labelKey: "rackLayout", ns: "AdminMenu", icon: "panel-top" },
   { href: "/admin/locations", label: "Locations", labelKey: "locations", ns: "AdminMenu", icon: "map-pin" },
+  { href: "/admin/device-groups", label: "PIC Groups", labelKey: "picGroups", ns: "AdminMenu", icon: "users" },
 ];
 
 const networkItems: NavItem[] = [
   { href: "/admin/network/vlans", label: "Network", labelKey: "network", ns: "AdminMenu", icon: "network" },
-  { href: "/admin/network-docs", label: "Network Docs", ns: "AdminMenu", icon: "cable" },
-  { href: "/admin/ncm", label: "NCM", ns: "AdminMenu", icon: "router" },
-  { href: "/admin/ncm/fleet", label: "NCM Fleet", ns: "AdminMenu", icon: "waypoints" },
-  { href: "/admin/ncm/history", label: "Change History", ns: "AdminMenu", icon: "history" },
+  { href: "/admin/network-docs", label: "Network Docs", labelKey: "networkDocs", ns: "AdminMenu", icon: "cable" },
+  { href: "/admin/ncm", label: "NCM", labelKey: "ncm", ns: "AdminMenu", icon: "router" },
+  { href: "/admin/ncm/fleet", label: "NCM Fleet", labelKey: "ncmFleet", ns: "AdminMenu", icon: "waypoints" },
+  { href: "/admin/ncm/history", label: "Change History", labelKey: "ncmHistory", ns: "AdminMenu", icon: "history" },
 ];
 
 const catalogItems: NavItem[] = [
@@ -73,6 +74,7 @@ const superadminItems: NavItem[] = [
   { href: "/admin/settings", label: "Settings", labelKey: "settings", ns: "AdminMenu", icon: "settings" },
   { href: "/admin/users", label: "Users", labelKey: "users", ns: "AdminMenu", icon: "users" },
   { href: "/admin/sites", label: "Sites", labelKey: "sites", ns: "AdminMenu", icon: "building-2" },
+  { href: "/admin/backup", label: "Backup & Restore", labelKey: "backupRestore", ns: "AdminMenu", icon: "database-backup" },
   { href: "/admin/update", label: "System Update", labelKey: "systemUpdate", ns: "AdminMenu", icon: "download" },
 ];
 

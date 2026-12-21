@@ -79,7 +79,7 @@ export default async function ReportPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Resolve / Reports"
         title="Reports"
@@ -344,6 +344,6 @@ export default async function ReportPage({
           </DataTable>
         </DataTableFrame>
       </section>
-    </main>
+    </div>
   );
 }

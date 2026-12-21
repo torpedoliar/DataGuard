@@ -1,13 +1,9 @@
 import { getSiteLayout, getRackStats, getRoomSettings } from "@/actions/rack-layout";
 import RackLayoutShell from "@/components/admin/rack-layout-shell";
 import PageHeader from "@/components/ui/page-header";
-import ActionButton from "@/components/ui/action-button";
 import { verifySession } from "@/lib/session";
 import { hasAdminAccess } from "@/lib/site-access";
 import { redirect } from "next/navigation";
-import { Network, PieChart, Server } from "lucide-react";
-import { OfflineBanner } from "@/components/mobile/offline-banner";
-import { BottomNav } from "@/components/mobile/bottom-nav";
 
 export default async function RackPage({ searchParams }: { searchParams: Promise<{ deviceId?: string }> }) {
     const query = await searchParams;
@@ -29,11 +25,9 @@ export default async function RackPage({ searchParams }: { searchParams: Promise
     ] : [];
 
     return (
-        <>
-        <OfflineBanner />
-        <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3 px-4 py-4 pb-20 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3 px-4 py-4 lg:px-6">
             <PageHeader
-                eyebrow="Admin / Infrastructure"
+                eyebrow="Infrastructure / Rack Layout"
                 title="Rack layout"
                 description={session.activeSiteName ? `Visual overview of device positions in ${session.activeSiteName}.` : "Visual overview of device positions in racks."}
                 actions={
@@ -48,17 +42,12 @@ export default async function RackPage({ searchParams }: { searchParams: Promise
                                 <span>{kpi.label}</span>
                             </span>
                         ))}
-                        <ActionButton href="/admin" variant="secondary" size="sm" icon={<Server className="size-3.5" />}>
-                            Manage devices
-                        </ActionButton>
                     </div>
                 }
             />
 
             {/* Rack layout visualization */}
             <RackLayoutShell initialDeviceId={initialDeviceId} facilities={facilities} racks={racks} categories={categories} rooms={rooms} canEditAppearance={canEditAppearance} siteName={session.activeSiteName ?? ""} />
-        </main>
-        <BottomNav />
-        </>
+        </div>
     );
 }

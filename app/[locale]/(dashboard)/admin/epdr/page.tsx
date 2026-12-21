@@ -9,7 +9,7 @@ import { verifySession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
-export const metadata = { title: "Endpoint Security | DataGuard" };
+export const metadata = { title: "Endpoint Security" };
 
 export default async function EpdrOverviewPage() {
   const session = await verifySession();
@@ -19,8 +19,8 @@ export default async function EpdrOverviewPage() {
   setRequestLocale(locale);
   const t = await getTranslations("Epdr");
   const data = await getEpdrOverview();
-  if ("message" in data) return <main className="mx-auto max-w-[1920px] px-4 py-12 text-sm text-ops-muted">{data.message}</main>;
-  return <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-3 lg:px-6">
+  if ("message" in data) return <div className="mx-auto max-w-[1920px] px-4 py-12 text-sm text-ops-muted">{data.message}</div>;
+  return <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
     <PageHeader eyebrow={t("eyebrow")} title={data.siteName || t("overview.title")}
       description={t("overview.description")} actions={<SecurityStatusPills context={data} locale={locale} />} />
     <EpdrNav isAdmin={data.isAdmin} />
@@ -32,5 +32,5 @@ export default async function EpdrOverviewPage() {
       <summary className="cursor-pointer text-[13px] font-medium text-ops-text">{t("overview.syncDetails")}</summary>
       <div className="mt-3"><ReadSyncPanel enabled={data.connection !== "not_configured" && data.connection !== "disabled"} /></div>
     </details>}
-  </main>;
+  </div >;
 }

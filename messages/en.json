@@ -69,18 +69,25 @@
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "endpointSecurity": "Endpoint Security",
-    "threats": "Threats"
+    "threats": "Threats",
+    "reportSchedules": "Report Schedules",
+    "threatIntel": "Threat Intelligence"
   },
   "AdminMenu": {
     "devices": "Devices",
     "brands": "Brands",
     "categories": "Categories",
     "locations": "Locations",
+    "picGroups": "PIC Groups",
     "racks": "Racks",
     "rackManagement": "Rack Management",
     "rackLayout": "Rack Layout",
     "vlans": "VLANs",
     "network": "Network",
+    "networkDocs": "Network Docs",
+    "ncm": "NCM",
+    "ncmFleet": "NCM Fleet",
+    "ncmHistory": "Change History",
     "auditLog": "Audit Log",
     "emailLog": "Email Log",
     "users": "Users",
@@ -88,6 +95,7 @@
     "siteManagement": "Site Management",
     "settings": "Settings",
     "globalSettings": "Global Settings",
+    "backupRestore": "Backup & Restore",
     "systemUpdate": "System Update"
   },
   "Settings": {
@@ -98,7 +106,7 @@
     "aiAnalysis": "AI Analysis"
   },
   "DeviceGroups": {
-    "pageEyebrow": "Admin / Governance",
+    "pageEyebrow": "Infrastructure / PIC Groups",
     "pageTitle": "PIC Groups",
     "pageDescription": "Group devices by responsible PIC so a whole group shares one owner. Devices bind to a group, PICs inherit from the group.",
     "groupCount": "{count} groups",

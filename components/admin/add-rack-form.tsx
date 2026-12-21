@@ -16,9 +16,11 @@ type Location = {
 export default function AddRackForm({
     locations,
     onSuccess,
+    inModal = false,
 }: {
     locations: Location[];
     onSuccess?: () => void;
+    inModal?: boolean;
 }) {
     const [state, action, isPending] = useActionState(addRack, undefined);
     const formRef = useRef<HTMLFormElement>(null);
@@ -41,14 +43,9 @@ export default function AddRackForm({
         }
     }, [state, router, onSuccess]);
 
-    return (
-        <div className="ops-panel p-6">
-            <div className="mb-4 flex items-center gap-2">
-                <Server className="size-4 text-ops-accent" />
-                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new rack</h3>
-            </div>
-
-            <form ref={formRef} action={action} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+    const formContent = (
+        <>
+            <form ref={formRef} action={action} className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="lg:col-span-2">
                     <label className="mb-1 block text-[13px] font-medium text-ops-muted">
                         Rack Name *
@@ -158,7 +155,7 @@ export default function AddRackForm({
                     </p>
                 </div>
 
-                <div className="lg:col-span-5 flex items-center gap-2">
+                <div className="md:col-span-2 flex items-center gap-2 pt-1">
                     <fieldset className="flex items-center gap-2">
                         <input type="hidden" name="isAuditable" value="false" />
                         <input type="checkbox" name="isAuditable" defaultChecked value="on" />
@@ -184,6 +181,18 @@ export default function AddRackForm({
             {state?.success && (
                 <div className="mt-3 text-[13px] text-ops-success">{state.message}</div>
             )}
+        </>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+        <div className="ops-panel p-6">
+            <div className="mb-4 flex items-center gap-2">
+                <Server className="size-4 text-ops-accent" />
+                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new rack</h3>
+            </div>
+            {formContent}
         </div>
     );
 }

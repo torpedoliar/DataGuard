@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import QRScannerClient from "./scanner-client";
 import { verifySession } from "@/lib/session";
+import { getSettings } from "@/actions/settings";
 
 export default async function ScanPage(props: { searchParams: Promise<{ deviceId?: string }> }) {
     const session = await verifySession();
@@ -15,5 +16,12 @@ export default async function ScanPage(props: { searchParams: Promise<{ deviceId
         redirect(`/audit/new?deviceId=${searchParams.deviceId}`);
     }
 
-    return <QRScannerClient />;
+    const appSettings = await getSettings();
+    return (
+        <QRScannerClient
+            appName={appSettings.appName}
+            logoPath={appSettings.logoPath}
+            siteName={session.activeSiteName}
+        />
+    );
 }

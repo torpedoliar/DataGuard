@@ -8,26 +8,30 @@ import { useRouter } from "next/navigation";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ops-muted";
 
-export default function AddLocationForm() {
+export default function AddLocationForm({
+    inModal = false,
+    onSuccess,
+}: {
+    inModal?: boolean;
+    onSuccess?: () => void;
+} = {}) {
     const [state, action, isPending] = useActionState(addLocation, undefined);
     const formRef = useRef<HTMLFormElement>(null);
+    const lastHandledRef = useRef<unknown>(null);
     const router = useRouter();
 
     useEffect(() => {
-        if (state?.success) {
+        if (state?.success && lastHandledRef.current !== state) {
+            lastHandledRef.current = state;
             formRef.current?.reset();
             router.refresh();
+            onSuccess?.();
         }
-    }, [state?.success, router]);
+    }, [state, router, onSuccess]);
 
-    return (
-        <div className="ops-panel p-5">
-            <div className="mb-4 flex items-center gap-2">
-                <MapPin aria-hidden="true" className="size-4 text-ops-accent" />
-                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new location</h2>
-            </div>
-
-            <form ref={formRef} action={action} className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 lg:grid-cols-5">
+    const formContent = (
+        <>
+            <form ref={formRef} action={action} className={inModal ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1 items-end gap-4 md:grid-cols-2 lg:grid-cols-5"}>
                 <div className="lg:col-span-1">
                     <label htmlFor="location-name" className={labelClass}>
                         Location Name *
@@ -69,21 +73,23 @@ export default function AddLocationForm() {
                     />
                 </div>
 
-                <div className="lg:col-span-1">
+                <div className={inModal ? "sm:col-span-2" : "lg:col-span-1"}>
                     <label className="flex cursor-pointer items-center gap-2 py-2 text-sm text-ops-muted">
                         <input type="checkbox" name="excludeTempCheck" className="size-4 rounded border-ops-border-strong" />
-                        Kecualikan dari audit suhu
+                        Exclude from temperature audit
                     </label>
                 </div>
 
-                <ActionButton
-                    type="submit"
-                    isPending={isPending}
-                    icon={<Plus aria-hidden="true" className="size-4" />}
-                    className="w-full"
-                >
-                    {isPending ? null : "Add Location"}
-                </ActionButton>
+                <div className={inModal ? "flex justify-end sm:col-span-2" : undefined}>
+                    <ActionButton
+                        type="submit"
+                        isPending={isPending}
+                        icon={<Plus aria-hidden="true" className="size-4" />}
+                        className={inModal ? undefined : "w-full"}
+                    >
+                        {isPending ? null : "Add Location"}
+                    </ActionButton>
+                </div>
             </form>
 
             {state?.message && !state.success && (
@@ -94,6 +100,18 @@ export default function AddLocationForm() {
                     {state.message}
                 </div>
             )}
+        </>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+        <div className="ops-panel p-5">
+            <div className="mb-4 flex items-center gap-2">
+                <MapPin aria-hidden="true" className="size-4 text-ops-accent" />
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new location</h2>
+            </div>
+            {formContent}
         </div>
     );
 }

@@ -8,25 +8,29 @@ import { Plus, Tag } from "lucide-react";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ops-muted";
 
-export default function AddCategoryForm() {
+export default function AddCategoryForm({
+    inModal = false,
+    onSuccess,
+}: {
+    inModal?: boolean;
+    onSuccess?: () => void;
+} = {}) {
     const [state, action, isPending] = useActionState(addCategory, undefined);
     const formRef = useRef<HTMLFormElement>(null);
+    const lastHandledRef = useRef<unknown>(null);
     const router = useRouter();
 
     useEffect(() => {
-        if (state?.success) {
+        if (state?.success && lastHandledRef.current !== state) {
+            lastHandledRef.current = state;
             formRef.current?.reset();
             router.refresh();
+            onSuccess?.();
         }
-    }, [state?.success, router]);
+    }, [state, router, onSuccess]);
 
-    return (
-        <div className="ops-panel p-5">
-            <div className="mb-4 flex items-center gap-2">
-                <Tag aria-hidden="true" className="size-4 text-ops-accent" />
-                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new category</h2>
-            </div>
-
+    const formContent = (
+        <>
             <form ref={formRef} action={action} className="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
                     <label htmlFor="category-name" className={labelClass}>
@@ -80,6 +84,18 @@ export default function AddCategoryForm() {
             {state?.success && (
                 <div className="mt-3 text-sm text-ops-success">{state.message}</div>
             )}
+        </>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+        <div className="ops-panel p-5">
+            <div className="mb-4 flex items-center gap-2">
+                <Tag aria-hidden="true" className="size-4 text-ops-accent" />
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new category</h2>
+            </div>
+            {formContent}
         </div>
     );
 }

@@ -20,8 +20,6 @@ import {
   QrCode,
   ShieldAlert,
 } from "lucide-react";
-import { OfflineBanner } from "@/components/mobile/offline-banner";
-import { BottomNav } from "@/components/mobile/bottom-nav";
 
 export default async function ChecklistPage() {
   const session = await verifySession();
@@ -36,9 +34,7 @@ export default async function ChecklistPage() {
   const incidentPressure = stats.incidentStats.critical + stats.incidentStats.overdue;
 
   return (
-    <>
-      <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 pb-24 md:pb-8 lg:px-6" suppressHydrationWarning>
+      <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-4 px-4 py-4 lg:px-6" suppressHydrationWarning>
       {/* Compact Header */}
       <section className="flex animate-enter flex-col gap-2.5 border-b border-ops-border/70 pb-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
@@ -295,9 +291,7 @@ export default async function ChecklistPage() {
         </div>
       </section>
 
-    </main>
-    <BottomNav />
-    </>
+      </div>
   );
 }
 

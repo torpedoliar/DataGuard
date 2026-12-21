@@ -8,7 +8,7 @@ import { getSettings } from "@/actions/settings";
 import AuditLogClient from "@/components/admin/audit-log-client";
 
 export const metadata = {
-    title: "Audit Log | DataGuard"
+    title: "Audit Log"
 };
 
 export default async function AuditLogPage({

@@ -11,7 +11,7 @@ import { hasAdminAccess, requireSiteAccess } from "@/lib/site-access";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-export const metadata = { title: "Playbooks | DataGuard" };
+export const metadata = { title: "Playbooks" };
 
 export default async function EpdrPlaybooksPage({ searchParams }: { searchParams: Promise<{ detection?: string | string[] }> }) {
   const guard = await requireActiveSiteAction();
@@ -23,7 +23,7 @@ export default async function EpdrPlaybooksPage({ searchParams }: { searchParams
   const params = await searchParams;
   const requested = typeof params.detection === "string" && /^[1-9]\d*$/.test(params.detection) ? Number(params.detection) : null;
   const initialDetectionId = requested !== null && Number.isSafeInteger(requested) ? requested : undefined;
-  return <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-8">
+  return <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
     <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} actions={<ActionButton variant="secondary" href={`/${locale}/admin/epdr/threats`}>{t("back")}</ActionButton>} />
     <EpdrNav isAdmin />
     <ResponseLibrary key={`responses-${guard.activeSiteId}`} />
@@ -48,5 +48,5 @@ export default async function EpdrPlaybooksPage({ searchParams }: { searchParams
         </details>
       </div>
     </details>
-  </main>;
+  </div>;
 }

@@ -26,9 +26,9 @@ export default async function NcmPage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
-        eyebrow="Admin / NCM"
+        eyebrow="Network / NCM"
         title="NCM overview"
         description="Kelola switch, backup terjadwal, baseline golden, dan review drift dari aplikasi NCM site aktif. Semua aksi tercatat di audit log; kredensial tidak pernah ditampilkan kembali."
       />
@@ -37,6 +37,6 @@ export default async function NcmPage() {
         inventoryDevices={inventoryDevices}
         isSuperadmin={session.role === "superadmin"}
       />
-    </main>
+    </div>
   );
 }

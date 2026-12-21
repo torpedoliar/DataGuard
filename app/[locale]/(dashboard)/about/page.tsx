@@ -1,11 +1,12 @@
 
 import Link from "next/link";
 import { getSettings } from "@/actions/settings";
+import AppLogo from "@/components/ui/app-logo";
 import { Shield, Github, Heart, Users, Lock, Server, Code2, Star, ExternalLink, Activity } from "lucide-react";
 import versionData from "@/version.json";
 
 export const metadata = {
-    title: "About | DataGuard",
+    title: "About",
     description: "About DataGuard DC-Check System – Created by Team Operational Support SJA"
 };
 
@@ -22,19 +23,13 @@ export default async function AboutPage() {
     ];
 
     return (
-        <main className="mx-auto flex w-full max-w-3xl animate-enter flex-col gap-5 px-4 py-8 lg:px-6">
+        <div className="mx-auto flex w-full max-w-3xl animate-enter flex-col gap-5 px-4 py-8 lg:px-6">
 
             {/* Hero */}
             <div className="flex flex-col items-center text-center">
 
-                <div className="inline-flex items-center justify-center mb-6">
-                    {appSettings.logoPath ? (
-                        <img src={appSettings.logoPath} alt="Logo" className="h-12 w-auto object-contain" />
-                    ) : (
-                        <div className="flex size-14 items-center justify-center rounded-xl border border-ops-border bg-ops-surface-raised text-ops-info">
-                            <Shield className="size-7" />
-                        </div>
-                    )}
+                <div className="mb-4 inline-flex items-center justify-center">
+                    <AppLogo logoPath={appSettings.logoPath} appName={appSettings.appName} size="xl" />
                 </div>
                 <h1 className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ops-text">About {appSettings.appName}</h1>
                 <p className="mt-1 text-sm text-ops-muted">Data center monitoring &amp; audit system</p>
@@ -162,6 +157,6 @@ export default async function AboutPage() {
                     Dibuat dengan <span className="text-ops-danger">♥</span> oleh Team Operational Support SJA · Licensed by Torpedoliar
                 </div>
             </div>
-        </main>
+        </div>
     );
 }

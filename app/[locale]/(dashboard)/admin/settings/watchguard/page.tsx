@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const metadata = {
-  title: "WatchGuard connection | DataGuard",
+  title: "WatchGuard Connection",
 };
 
 export default async function WatchGuardSettingsPage() {
@@ -23,15 +23,15 @@ export default async function WatchGuardSettingsPage() {
   const zone = await getEpdrTimeZone();
   const personalTimeZone = "timeZone" in zone ? zone.timeZone : null;
   if ("message" in data) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</main>;
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</div>;
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
-      <PageHeader eyebrow={`Settings / ${t("settings.title")}`} title={t("settings.title")} description={t("settings.description")} />
+    <div className="mx-auto flex w-full max-w-4xl animate-enter flex-col gap-4 px-4 py-4 lg:px-6">
+      <PageHeader eyebrow={`Global / Settings / ${t("settings.title")}`} title={t("settings.title")} description={t("settings.description")} />
       <EpdrTimeZoneProvider initialTimeZone={personalTimeZone}>
         <WatchGuardWizard initialData={data} />
       </EpdrTimeZoneProvider>
-    </main>
+    </div>
   );
 }

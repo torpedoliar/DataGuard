@@ -74,8 +74,8 @@ export default async function NetworkDocumentationPage({
     ];
 
     return (
-        <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
-            <div className="flex flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-4 px-4 py-4 lg:px-6">
+            <div className="flex flex-col gap-3">
                 <Link
                     href="/admin"
                     className="inline-flex w-fit items-center gap-1.5 text-[13px] text-ops-muted transition-colors hover:text-ops-text"
@@ -85,7 +85,7 @@ export default async function NetworkDocumentationPage({
                 </Link>
 
                 <PageHeader
-                    eyebrow="Admin / Network"
+                    eyebrow="Infrastructure / Device Network"
                     title={`${device.name} network`}
                     description={`${device.brandName || "Unknown brand"} · ${device.locationName || "Unassigned"} · ${device.ipAddress || "No IP documented"}`}
                     actions={
@@ -145,6 +145,6 @@ export default async function NetworkDocumentationPage({
                 </div>
                 <PortTable ports={ports} vlans={vlans} otherDevices={otherDevices} deviceId={deviceId} faceplateConfig={faceplateConfig} />
             </section>
-        </main>
+        </div>
     );
 }

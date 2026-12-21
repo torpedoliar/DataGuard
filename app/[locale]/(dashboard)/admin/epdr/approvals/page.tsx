@@ -7,7 +7,7 @@ import { requireActiveSiteAdminAction } from "@/lib/action-auth";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-export const metadata = { title: "Actions | DataGuard" };
+export const metadata = { title: "Actions" };
 
 /** Query values only preselect the request form; they never create or approve anything. */
 function readPrefill(params: Record<string, string | string[] | undefined>) {
@@ -25,7 +25,7 @@ export default async function EpdrApprovalsPage({ searchParams }: { searchParams
   const prefill = readPrefill(params);
   const group = typeof params.group === "string" && ["approval", "active", "review", "finished"].includes(params.group)
     ? params.group : "all";
-  return <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-8">
+  return <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
     <PageHeader eyebrow={t("operationsV2.eyebrow")} title={t("operationsV2.approvalsTitle")} description={t("operationsV2.approvalsDescription")} />
     <EpdrNav isAdmin />
     <ExecutionCenter key={`execution-${guard.activeSiteId}`} locale={locale} prefill={prefill} initialGroup={group} />
@@ -34,5 +34,5 @@ export default async function EpdrApprovalsPage({ searchParams }: { searchParams
       <summary className="cursor-pointer text-sm font-semibold text-ops-text">{t("approvalsV2.title")}</summary>
       <div className="mt-4"><LocalApprovals key={`local-approvals-${guard.activeSiteId}`} locale={locale} /></div>
     </details>
-  </main>;
+  </div>;
 }

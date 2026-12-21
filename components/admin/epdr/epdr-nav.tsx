@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import SubNav from "@/components/ui/sub-nav";
+import { TimeZoneSelector } from "./time-zone-selector";
 
 export default function EpdrNav({ isAdmin = false }: { isAdmin?: boolean } = {}) {
   const t = useTranslations("Epdr.playbooksV2.nav");
-  return <SubNav label={t("label")} items={[
+  return <SubNav label={t("label")} trailing={<TimeZoneSelector />} items={[
     { href: "/admin/epdr", label: t("summary"), exact: true },
     { href: "/admin/epdr/endpoints", label: t("endpoints") },
     { href: "/admin/epdr/threats", label: t("threats") },

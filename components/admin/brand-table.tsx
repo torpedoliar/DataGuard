@@ -10,9 +10,12 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit, Search, Trash2, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import PageHeader from "@/components/ui/page-header";
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit, Plus, Search, Tag, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import AddBrandForm from "./add-brand-form";
 import DeleteBrandModal from "./delete-brand-modal";
 import EditBrandForm from "./edit-brand-form";
 
@@ -28,8 +31,9 @@ type SortDir = "asc" | "desc";
 
 const fieldClass = "ops-input h-8 px-2.5 text-xs";
 
-export default function BrandTable({ brands }: { brands: Brand[] }) {
+export default function BrandTable({ brands, showHeader = false }: { brands: Brand[]; showHeader?: boolean }) {
   const [, startTransition] = useTransition();
+  const [addingBrand, setAddingBrand] = useState(false);
   const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
   const [deletingBrand, setDeletingBrand] = useState<Brand | null>(null);
   const router = useRouter();
@@ -73,7 +77,26 @@ export default function BrandTable({ brands }: { brands: Brand[] }) {
   }, [brands, search, sortKey, sortDir]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {showHeader && (
+        <PageHeader
+          eyebrow="Records / Brands"
+          title="Brand management"
+          description="Manage hardware brands and their logos."
+          actions={
+            <>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                <Tag aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                <span className="font-mono font-semibold tabular-nums text-ops-text">{brands.length}</span>
+                <span>brands</span>
+              </span>
+              <ActionButton type="button" size="sm" icon={<Plus aria-hidden="true" className="size-3.5" />} onClick={() => setAddingBrand(true)}>
+                Add Brand
+              </ActionButton>
+            </>
+          }
+        />
+      )}
       <DataToolbar>
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:w-72">
@@ -113,7 +136,7 @@ export default function BrandTable({ brands }: { brands: Brand[] }) {
           </DataTableHead>
           <DataTableBody>
             {filtered.length === 0 ? (
-              <DataTableEmpty colSpan={3} title={search ? "No brands match your search" : "No brands defined yet"} description="Create a brand from the form on this page." />
+              <DataTableEmpty colSpan={3} title={search ? "No brands match your search" : "No brands defined yet"} description="Use Add Brand to register a hardware vendor." />
             ) : (
               filtered.map((brand) => (
                 <tr key={brand.id}>
@@ -145,6 +168,16 @@ export default function BrandTable({ brands }: { brands: Brand[] }) {
         </DataTable>
       </DataTableFrame>
 
+      {addingBrand && (
+        <Modal
+          open={addingBrand}
+          onClose={() => setAddingBrand(false)}
+          title="Create new brand"
+          panelClassName="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+        >
+          <AddBrandForm inModal onSuccess={() => setAddingBrand(false)} />
+        </Modal>
+      )}
       {editingBrand && <EditBrandForm brand={editingBrand} onClose={() => setEditingBrand(null)} />}
       {deletingBrand && <DeleteBrandModal brandId={deletingBrand.id} brandName={deletingBrand.name} onClose={() => setDeletingBrand(null)} onSuccess={handleDeleteSuccess} />}
     </div>

@@ -65,7 +65,7 @@ export default function SystemUpdatePage() {
 
     if (isLoading) {
         return (
-            <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 lg:px-8">
+            <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4 lg:px-6">
                 <div className="flex items-center gap-3 text-sm text-ops-muted">
                     <RefreshCw className="size-4 animate-spin text-ops-info" />
                     Memuat informasi versi…
@@ -75,14 +75,14 @@ export default function SystemUpdatePage() {
                     <div className="skeleton h-8 w-28" />
                     <div className="skeleton h-3 w-1/2" />
                 </div>
-            </main>
+            </div>
         );
     }
 
     return (
-        <main className="mx-auto flex w-full max-w-5xl animate-enter flex-col gap-5 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-5xl animate-enter flex-col gap-4 px-4 py-4 lg:px-6">
             <PageHeader
-                eyebrow="Admin / System"
+                eyebrow="Global / System Update"
                 title="System update"
                 description="Kelola pembaruan aplikasi OTA (over-the-air)."
                 actions={
@@ -228,6 +228,6 @@ export default function SystemUpdatePage() {
                     </ol>
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

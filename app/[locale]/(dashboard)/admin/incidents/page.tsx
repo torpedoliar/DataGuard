@@ -59,7 +59,7 @@ export default async function IncidentListPage({
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Resolve / Incidents"
         title="Incident center"
@@ -144,6 +144,6 @@ export default async function IncidentListPage({
       ) : (
         <IncidentTable incidents={rows} />
       )}
-    </main>
+    </div>
   );
 }

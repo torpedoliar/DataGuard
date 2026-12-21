@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const metadata = {
-  title: "Threats | DataGuard",
+  title: "Threats",
 };
 
 export default async function EpdrThreatsPage({ searchParams }: {
@@ -44,13 +44,13 @@ export default async function EpdrThreatsPage({ searchParams }: {
 
   const data = await getEpdrThreats();
   if ("message" in data) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</main>;
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</div>;
   }
 
   const hasData = data.connection !== "not_configured";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow={t("eyebrow")}
         title={data.siteName || t("threats.title")}
@@ -67,6 +67,6 @@ export default async function EpdrThreatsPage({ searchParams }: {
       {hasData && <ThreatPanel data={data} locale={locale}
         initialQuery={Object.keys(initialQuery).length ? initialQuery : undefined} />}
       {hasData && <ProviderTargets isAdmin={data.isAdmin} />}
-    </main>
+    </div>
   );
 }

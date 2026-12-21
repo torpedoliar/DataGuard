@@ -5,6 +5,7 @@ import { switchSite } from "@/actions/auth";
 import { MapPin, MousePointer2, Server } from "lucide-react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
+import AppLogo from "@/components/ui/app-logo";
 
 export interface SiteMarker {
   id: number;
@@ -19,6 +20,7 @@ interface MapSelectorProps {
   sites: SiteMarker[];
   username: string;
   appName: string;
+  logoPath?: string | null;
   // N50: optional pre-selection. When set, this site is shown as "current
   // selection" but the user still has to click to enter — we never auto-navigate
   // from a multi-site map to avoid surprising users.
@@ -43,7 +45,7 @@ function geoToSvg(lat: number, lng: number): { x: number; y: number } {
   return { x, y };
 }
 
-export default function MapSelector({ sites, username, appName, defaultSelectedId = null }: MapSelectorProps) {
+export default function MapSelector({ sites, username, appName, logoPath = null, defaultSelectedId = null }: MapSelectorProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [hoveredSite, setHoveredSite] = useState<SiteMarker | null>(null);
@@ -85,9 +87,7 @@ export default function MapSelector({ sites, username, appName, defaultSelectedI
       <header className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-5 pb-3 pt-8 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="mb-3 flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-ops-accent text-ops-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
-              <Server className="size-5" />
-            </div>
+            <AppLogo logoPath={logoPath} appName={appName} size="lg" />
             <div>
               <h1 className="font-display text-xl font-semibold tracking-[-0.02em]">{appName}</h1>
               <p className="text-sm text-ops-muted">Welcome back, <span className="font-medium text-ops-text">{username}</span></p>

@@ -12,7 +12,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const metadata = {
-  title: "Endpoint Security | DataGuard",
+  title: "Endpoint Security",
 };
 
 export default async function EpdrEndpointsPage({ searchParams }: { searchParams: Promise<{ filter?: string | string[]; query?: string | string[] }> }) {
@@ -33,13 +33,13 @@ export default async function EpdrEndpointsPage({ searchParams }: { searchParams
 
   const data = await getEpdrFleetOverview();
   if ("message" in data) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</main>;
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-ops-muted">{data.message}</div>;
   }
 
   const hasData = data.summary.total > 0 && data.connection !== "not_configured";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow={t("eyebrow")}
         title={data.siteName || t("endpoints.title")}
@@ -60,6 +60,6 @@ export default async function EpdrEndpointsPage({ searchParams }: { searchParams
       )}
       {hasData && <EndpointFleet posture={data.posture} endpoints={data.endpoints} summary={data.summary} isAdmin={data.isAdmin} locale={locale} initialFilter={initialFilter} initialQuery={initialQuery} />}
       {!hasData && data.connection === "live" && <p className="ops-panel p-6 text-sm text-ops-muted">{t("setup.emptyInventory")}</p>}
-    </main>
+    </div>
   );
 }

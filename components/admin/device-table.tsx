@@ -36,7 +36,6 @@ import {
   Shield,
   Terminal,
   Trash2,
-  Users,
   X,
 } from "lucide-react";
 import { Fragment, useState, useTransition, type ReactNode } from "react";
@@ -93,6 +92,12 @@ type Location = {
 type SortConfig = { key: keyof Device; direction: "asc" | "desc" } | null;
 
 const fieldClass = "ops-input h-8 px-2.5 text-xs";
+
+function hasValidIp(ip: string | null | undefined): ip is string {
+  if (!ip) return false;
+  const trimmed = ip.trim();
+  return trimmed.length > 0 && trimmed !== "-" && trimmed !== "—";
+}
 
 function getActiveTone(isActive: boolean): UiTone {
   return isActive ? "success" : "danger";
@@ -223,17 +228,23 @@ export default function DeviceTable({
   brands,
   locations,
   canConvert = false,
+  conversionId: controlledConversionId,
+  onConversionChange,
   selectedId = null,
   onSelectDevice,
 }: {
   selectedId?: number | null;
   onSelectDevice?: (id: number) => void;
   canConvert?: boolean;
+  conversionId?: number | null;
+  onConversionChange?: (id: number | null) => void;
   devices: Device[];
   brands: Brand[];
   locations: Location[];
 }) {
-  const [conversionId, setConversionId] = useState<number | null>(null);
+  const [internalConversionId, setInternalConversionId] = useState<number | null>(null);
+  const conversionId = controlledConversionId !== undefined ? controlledConversionId : internalConversionId;
+  const setConversionId = onConversionChange ?? setInternalConversionId;
   const [selectedAssetType, setSelectedAssetType] = useState("");
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const [deletingDevice, setDeletingDevice] = useState<Device | null>(null);
@@ -364,8 +375,8 @@ export default function DeviceTable({
     <div className="space-y-4">
       {devices.length > 0 && (
         <DataToolbar>
-          <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center">
-            <div className="relative min-w-0 flex-1">
+          <div className="flex w-full flex-col gap-2.5 xl:flex-row xl:items-center">
+            <div className="relative min-w-[220px] flex-1">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ops-muted" />
               <input
                 type="text"
@@ -384,61 +395,67 @@ export default function DeviceTable({
               )}
             </div>
 
-            <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 xl:w-auto xl:pb-0">
-              <div className="flex items-center gap-1 text-xs font-medium text-ops-muted">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1 pr-0.5 text-xs font-medium text-ops-muted">
                 <Filter className="size-3.5" />
                 Filters
               </div>
-              <select aria-label="Jenis aset" value={selectedAssetType} onChange={(event) => { setSelectedAssetType(event.target.value); setCurrentPage(1); }} className={fieldClass}><option value="">Semua aset</option><option value="standard">Standard</option><option value="pac">PAC / Cooling</option><option value="ups">UPS / Power</option></select>
-              {canConvert && devices.some((d) => !d.assetType || d.assetType === "standard") && <ActionButton type="button" variant="secondary" size="sm" onClick={() => setConversionId(0)}>Konversi PAC/UPS</ActionButton>}
-              <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
+              <select aria-label="Asset type" value={selectedAssetType} onChange={(event) => { setSelectedAssetType(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
+                <option value="">All Assets</option>
+                <option value="standard">Standard</option>
+                <option value="pac">PAC / Cooling</option>
+                <option value="ups">UPS / Power</option>
+              </select>
+              <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
                 <option value="">All Categories</option>
                 {uniqueCategories.map((category) => <option key={category} value={category}>{category}</option>)}
               </select>
-              <select value={selectedBrand} onChange={(event) => { setSelectedBrand(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
+              <select value={selectedBrand} onChange={(event) => { setSelectedBrand(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
                 <option value="">All Brands</option>
                 {uniqueBrands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
               </select>
-              <select value={selectedRack} onChange={(event) => { setSelectedRack(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-32`}>
+              <select value={selectedRack} onChange={(event) => { setSelectedRack(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
                 <option value="">All Racks</option>
                 {uniqueRacks.map((rack) => <option key={rack} value={rack}>{rack}</option>)}
               </select>
-              <select value={selectedStatus} onChange={(event) => { setSelectedStatus(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-28`}>
+              <select value={selectedStatus} onChange={(event) => { setSelectedStatus(event.target.value); setCurrentPage(1); }} className={`${fieldClass} min-w-24`}>
                 <option value="">All Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
               {hasFilters && (
-                <ActionButton type="button" variant="ghost" size="sm" onClick={resetFilters} icon={<X className="size-3.5" />}>
-                  Reset
-                </ActionButton>
+                <>
+                  <ActionButton type="button" variant="ghost" size="sm" onClick={resetFilters} icon={<X className="size-3.5" />}>
+                    Reset
+                  </ActionButton>
+                  <span className="px-1 font-mono text-xs tabular-nums text-ops-muted">
+                    {filteredDevices.length}/{devices.length}
+                  </span>
+                </>
               )}
-              <ActionButton href="/admin/device-groups" variant="secondary" size="sm" icon={<Users className="size-3.5" />}>
-                PIC Groups
-              </ActionButton>
             </div>
           </div>
         </DataToolbar>
       )}
 
       <DataTableFrame>
-        <DataTable className="whitespace-nowrap">
+        <DataTable>
           <DataTableHead>
             <tr>
               <SortableHead
                 label="Device Name"
                 onClick={() => handleSort("name")}
                 icon={getSortIcon("name")}
-                className="sticky left-0 z-20 bg-ops-surface border-r border-ops-border/60 shadow-[3px_0_6px_rgba(0,0,0,0.08)] px-3"
+                className="sticky left-0 z-20 min-w-[190px] max-w-[280px] border-r border-ops-border/60 bg-ops-surface-raised px-3 shadow-[3px_0_6px_rgba(0,0,0,0.08)]"
               />
-              <SortableHead label="Asset Code" onClick={() => handleSort("assetCode")} icon={getSortIcon("assetCode")} />
+              <SortableHead label="Asset Code" onClick={() => handleSort("assetCode")} icon={getSortIcon("assetCode")} className="whitespace-nowrap" />
               <SortableHead label="Brand" onClick={() => handleSort("brandName")} icon={getSortIcon("brandName")} />
               <SortableHead label="Category" onClick={() => handleSort("categoryName")} icon={getSortIcon("categoryName")} />
               <SortableHead label="Location" onClick={() => handleSort("locationName")} icon={getSortIcon("locationName")} />
-              <SortableHead label="Rack" onClick={() => handleSort("rackName")} icon={getSortIcon("rackName")} />
-              <SortableHead label="IP Address" onClick={() => handleSort("ipAddress")} icon={getSortIcon("ipAddress")} />
-              <th className="px-2.5 py-2 text-center text-[11px] font-medium text-ops-muted">Status</th>
-              <th className="sticky right-0 z-20 border-l border-ops-border/70 bg-ops-surface px-3 py-2 text-right text-[11px] font-medium text-ops-muted shadow-[-4px_0_8px_rgba(0,0,0,0.12)]">Actions</th>
+              <SortableHead label="Rack" onClick={() => handleSort("rackName")} icon={getSortIcon("rackName")} className="whitespace-nowrap" />
+              <SortableHead label="IP Address" onClick={() => handleSort("ipAddress")} icon={getSortIcon("ipAddress")} className="whitespace-nowrap" />
+              <th className="whitespace-nowrap px-2.5 py-2 text-center text-[11px] font-medium text-ops-muted">Status</th>
+              <th className="sticky right-0 z-20 whitespace-nowrap border-l border-ops-border/70 bg-ops-surface-raised px-2.5 py-2 text-right text-[11px] font-medium text-ops-muted shadow-[-4px_0_8px_rgba(0,0,0,0.12)]">Actions</th>
             </tr>
           </DataTableHead>
           <DataTableBody>
@@ -465,39 +482,33 @@ export default function DeviceTable({
                     )}
                     <tr className={clsx("border-y transition-colors", theme.headerBg)}>
                       <td colSpan={9} className={clsx("px-3.5 py-1.5 border-l-4", theme.leftBorder)}>
-                        <div className="sticky left-3 flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className={clsx("flex size-6 shrink-0 items-center justify-center rounded border", theme.iconBg, theme.badgeBorder, theme.iconText)}>
-                              {isUnassigned ? <PackageOpen className="size-3.5" /> : <Boxes className="size-3.5" />}
+                        <div className="sticky left-3 inline-flex max-w-full flex-wrap items-center gap-2">
+                          <span className={clsx("flex size-6 shrink-0 items-center justify-center rounded border", theme.iconBg, theme.badgeBorder, theme.iconText)}>
+                            {isUnassigned ? <PackageOpen className="size-3.5" /> : <Boxes className="size-3.5" />}
+                          </span>
+                          <span className={clsx("text-[12.5px] font-semibold tracking-[-0.01em]", theme.badgeText)}>
+                            {rackName}
+                          </span>
+                          {rackLocation && !rackName.startsWith(`${rackLocation} /`) && (
+                            <span className="inline-flex items-center gap-1 rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
+                              <MapPin className="size-3 text-ops-accent" />
+                              {rackLocation}
                             </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={clsx("text-[12.5px] font-semibold tracking-[-0.01em]", theme.badgeText)}>
-                                {rackName}
-                              </span>
-                              {rackLocation && (
-                                <span className="inline-flex items-center gap-1 rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
-                                  <MapPin className="size-3 text-ops-accent" />
-                                  {rackLocation}
-                                </span>
-                              )}
-                              {rackZone && (
-                                <span className="inline-flex items-center rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
-                                  Zone {rackZone}
-                                </span>
-                              )}
-                              {rackAuditable === false && (
-                                <span className="rounded border border-ops-border bg-ops-surface-raised px-1.5 py-0.5 text-[10px] font-semibold text-ops-muted">
-                                  Non-Audit Rack
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={clsx("inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums", theme.badgeBg, theme.badgeBorder, theme.badgeText)}>
-                              <Server className="size-3" />
-                              {rackDevices.length} Perangkat
+                          )}
+                          {rackZone && (
+                            <span className="inline-flex items-center rounded border border-ops-border bg-ops-surface px-1.5 py-0.5 text-[11px] font-medium text-ops-text">
+                              Zone {rackZone}
                             </span>
-                          </div>
+                          )}
+                          {rackAuditable === false && (
+                            <span className="rounded border border-ops-border bg-ops-surface-raised px-1.5 py-0.5 text-[10px] font-semibold text-ops-muted">
+                              Non-Audit Rack
+                            </span>
+                          )}
+                          <span className={clsx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums", theme.badgeBg, theme.badgeBorder, theme.badgeText)}>
+                            <Server className="size-3" />
+                            {rackDevices.length} {rackDevices.length === 1 ? "device" : "devices"}
+                          </span>
                         </div>
                       </td>
                     </tr>
@@ -505,60 +516,61 @@ export default function DeviceTable({
                       const isActive = device.isActive !== false;
                       const isInRack = !!device.rackName;
                       const showTakeout = !isActive && isInRack;
+                      const validIp = hasValidIp(device.ipAddress);
 
                       return (
                         <tr key={device.id} className={clsx("group transition-colors", !isActive && "opacity-65")}>
                           <td className={clsx(
-                            "sticky left-0 z-10 bg-ops-surface-raised group-hover:bg-ops-surface transition-colors border-r border-ops-border/60 shadow-[3px_0_6px_rgba(0,0,0,0.08)] px-3 py-2 font-semibold text-ops-text border-l-4",
+                            "sticky left-0 z-10 min-w-[190px] max-w-[280px] border-r border-ops-border/60 border-l-4 bg-ops-surface px-3 py-2 font-semibold text-ops-text shadow-[3px_0_6px_rgba(0,0,0,0.08)] transition-colors group-hover:bg-ops-surface-raised",
                             theme.leftBorder
                           )}>
-                            <div className="flex items-center gap-2">
-                              {!isActive && <span className="size-2 rounded-full bg-ops-danger shrink-0" title="Inactive" />}
-                              <button type="button" data-device-profile-id={device.id} onClick={() => onSelectDevice?.(device.id)} className={clsx("text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ops-accent", !isActive && "line-through text-ops-muted")}>{device.name}</button>
-                              {device.assetType && device.assetType !== "standard" && <span className="text-[10px] text-ops-muted">{facilityLabel(device.assetType, device.facilitySpecs)}</span>}
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              {!isActive && <span className="size-2 shrink-0 rounded-full bg-ops-danger" title="Inactive" />}
+                              <button type="button" data-device-profile-id={device.id} onClick={() => onSelectDevice?.(device.id)} title={device.name} className={clsx("max-w-[200px] truncate text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ops-accent", !isActive && "text-ops-muted line-through")}>{device.name}</button>
+                              {device.assetType && device.assetType !== "standard" && <span className="shrink-0 text-[10px] font-normal text-ops-muted">{facilityLabel(device.assetType, device.facilitySpecs)}</span>}
                               {device.excludeChecklist && (
-                                <span className="rounded-full border border-ops-warning/30 bg-ops-warning/10 px-2 py-0.5 text-[10px] font-semibold text-ops-warning shrink-0" title="Excluded from checklist audit — stays in rack layout">
+                                <span className="shrink-0 rounded-full border border-ops-warning/30 bg-ops-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-ops-warning" title="Excluded from checklist audit — stays in rack layout">
                                   Excluded
                                 </span>
                               )}
                               {device.isCritical && (
-                                <span className="shrink-0 rounded-full border border-ops-danger/40 bg-ops-danger/15 px-2 py-0.5 text-[10px] font-bold text-ops-danger" title="Critical device — SIEM stamps critical_device on its events">
+                                <span className="shrink-0 rounded-full border border-ops-danger/40 bg-ops-danger/15 px-1.5 py-0.5 text-[10px] font-bold text-ops-danger" title="Critical device — SIEM stamps critical_device on its events">
                                   Critical
                                 </span>
                               )}
                               {device.isRackAuditable === false && (
-                                <span className="rounded-full border border-ops-border bg-ops-surface-raised px-2 py-0.5 text-[10px] font-semibold text-ops-muted shrink-0" title="Rack is excluded from audit">
-                                  Non-Audit Rack
+                                <span className="shrink-0 rounded-full border border-ops-border bg-ops-surface-raised px-1.5 py-0.5 text-[10px] font-semibold text-ops-muted" title="Rack is excluded from audit">
+                                  Non-Audit
                                 </span>
                               )}
                               {device.photoPath && <PhotoModalTrigger photoPath={device.photoPath} deviceName={device.name} />}
                             </div>
                           </td>
-                          <td className="px-2.5 py-2">
+                          <td className="whitespace-nowrap px-2.5 py-2">
                             {device.assetCode ? (
                               <span className="rounded-md border border-ops-border bg-ops-surface-raised px-2 py-0.5 font-mono text-xs text-ops-muted">{device.assetCode}</span>
                             ) : (
                               <span className="text-ops-muted">-</span>
                             )}
                           </td>
-                          <td className="px-2.5 py-2 text-xs text-ops-muted">
+                          <td className="max-w-[140px] px-2.5 py-2 text-xs text-ops-muted">
                             {device.brandLogo ? (
-                              <div className="flex items-center gap-2">
+                              <div className="flex min-w-0 items-center gap-1.5">
                                 <span className="ops-logo-chip shrink-0">
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={device.brandLogo} alt={device.brandName || "Brand"} className="h-3.5 w-auto max-w-[56px] object-contain" />
+                                  <img src={device.brandLogo} alt={device.brandName || "Brand"} className="h-3.5 w-auto max-w-[52px] object-contain" />
                                 </span>
-                                <span>{device.brandName}</span>
+                                <span className="truncate" title={device.brandName || undefined}>{device.brandName}</span>
                               </div>
                             ) : device.brandName ? (
-                              <span>{device.brandName}</span>
+                              <span className="block truncate" title={device.brandName}>{device.brandName}</span>
                             ) : (
                               <span className="text-ops-muted">-</span>
                             )}
                           </td>
-                          <td className="px-2.5 py-2 text-xs text-ops-muted">{device.categoryName || "-"}</td>
-                          <td className="px-2.5 py-2 text-xs text-ops-muted">{device.locationName || "-"}</td>
-                          <td className="px-2.5 py-2 text-xs text-ops-muted">
+                          <td className="max-w-[130px] truncate px-2.5 py-2 text-xs text-ops-muted" title={device.categoryName || undefined}>{device.categoryName || "-"}</td>
+                          <td className="max-w-[150px] truncate px-2.5 py-2 text-xs text-ops-muted" title={device.locationName || undefined}>{device.locationName || "-"}</td>
+                          <td className="whitespace-nowrap px-2.5 py-2 text-xs text-ops-muted">
                             {device.rackName ? (
                               <div className="flex items-center gap-1.5">
                                 <span className={clsx(
@@ -594,22 +606,22 @@ export default function DeviceTable({
                               </span>
                             )}
                           </td>
-                        <td className="px-2.5 py-2">
-                          {device.ipAddress ? (
+                        <td className="whitespace-nowrap px-2.5 py-2">
+                          {validIp ? (
                             <button
                               type="button"
                               onClick={() => setManageDevice(device)}
                               className="group/ip inline-flex items-center gap-1.5 rounded-md border border-ops-border bg-ops-surface-raised px-2 py-0.5 font-mono text-xs text-ops-muted transition-colors hover:border-ops-accent/50 hover:bg-ops-accent/10 hover:text-ops-accent focus:outline-none"
                               title="Click to manage device remotely"
                             >
-                              <MonitorPlay className="size-3 text-ops-accent transition-transform group-hover/ip:scale-110 shrink-0" />
+                              <MonitorPlay className="size-3 shrink-0 text-ops-accent transition-transform group-hover/ip:scale-110" />
                               <span>{device.ipAddress}</span>
                             </button>
                           ) : (
                             <span className="text-ops-muted">-</span>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-center">
+                        <td className="whitespace-nowrap px-2.5 py-2 text-center">
                           <button type="button" onClick={() => handleToggleStatus(device.id)} disabled={isPending} aria-label={`${isActive ? "Deactivate" : "Activate"} ${device.name}`} title={`Click to ${isActive ? "deactivate" : "activate"}`}>
                             <StatusBadge tone={getActiveTone(isActive)} dot>
                               <Power className="size-3" />
@@ -617,25 +629,25 @@ export default function DeviceTable({
                             </StatusBadge>
                           </button>
                         </td>
-                        <td className="sticky right-0 z-10 bg-ops-surface-raised group-hover:bg-ops-surface transition-colors border-l border-ops-border/70 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] px-3 py-2 text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            {canConvert && (!device.assetType || device.assetType === "standard") && <ActionButton type="button" variant="ghost" size="sm" onClick={() => setConversionId(device.id)}>Konversi</ActionButton>}
-                            {device.ipAddress && (
-                              <ActionButton type="button" variant="ghost" size="icon" onClick={() => setManageDevice(device)} aria-label="Manage device remotely" title="Manage device remotely" className="!size-8 p-0">
-                                <MonitorPlay aria-hidden="true" className="size-4 text-ops-accent" />
+                        <td className="sticky right-0 z-10 whitespace-nowrap border-l border-ops-border/70 bg-ops-surface px-2.5 py-1.5 text-right shadow-[-4px_0_8px_rgba(0,0,0,0.12)] transition-colors group-hover:bg-ops-surface-raised">
+                          <div className="inline-flex items-center justify-end gap-0.5">
+                            {canConvert && (!device.assetType || device.assetType === "standard") && <ActionButton type="button" variant="ghost" size="sm" onClick={() => setConversionId(device.id)}>Convert</ActionButton>}
+                            {validIp && (
+                              <ActionButton type="button" variant="ghost" size="icon" onClick={() => setManageDevice(device)} aria-label="Manage device remotely" title="Manage device remotely" className="!size-7 p-0">
+                                <MonitorPlay aria-hidden="true" className="size-3.5 text-ops-accent" />
                               </ActionButton>
                             )}
-                            <ActionButton href={`/admin/devices/${device.id}/network`} variant="ghost" size="icon" aria-label="Network ports" title="Network ports" className="!size-8 p-0">
-                              <Network aria-hidden="true" className="size-4 text-ops-accent" />
+                            <ActionButton href={`/admin/devices/${device.id}/network`} variant="ghost" size="icon" aria-label="Network ports" title="Network ports" className="!size-7 p-0">
+                              <Network aria-hidden="true" className="size-3.5 text-ops-accent" />
                             </ActionButton>
-                            <ActionButton type="button" variant="ghost" size="icon" onClick={() => setPrintingDevice(device)} aria-label="Print QR" title="Print QR" className="!size-8 p-0">
-                              <QrCode aria-hidden="true" className="size-4" />
+                            <ActionButton type="button" variant="ghost" size="icon" onClick={() => setPrintingDevice(device)} aria-label="Print QR" title="Print QR" className="!size-7 p-0">
+                              <QrCode aria-hidden="true" className="size-3.5" />
                             </ActionButton>
-                            <ActionButton type="button" variant="ghost" size="icon" onClick={() => setEditingDevice(device)} aria-label="Edit" title="Edit" className="!size-8 p-0">
-                              <Edit aria-hidden="true" className="size-4 text-ops-info" />
+                            <ActionButton type="button" variant="ghost" size="icon" onClick={() => setEditingDevice(device)} aria-label="Edit" title="Edit" className="!size-7 p-0">
+                              <Edit aria-hidden="true" className="size-3.5 text-ops-info" />
                             </ActionButton>
-                            <ActionButton type="button" variant="danger" size="icon" onClick={() => setDeletingDevice(device)} aria-label="Delete" title="Delete" className="!size-8 p-0">
-                              <Trash2 aria-hidden="true" className="size-4" />
+                            <ActionButton type="button" variant="danger" size="icon" onClick={() => setDeletingDevice(device)} aria-label="Delete" title="Delete" className="!size-7 p-0">
+                              <Trash2 aria-hidden="true" className="size-3.5" />
                             </ActionButton>
                           </div>
                         </td>

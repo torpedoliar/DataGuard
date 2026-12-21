@@ -18,7 +18,7 @@ export default async function SiemPage() {
 
   if ("message" in data) {
     return (
-      <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
         <PageHeader
           eyebrow="Security / SIEM"
           title="SIEM dashboard"
@@ -26,12 +26,12 @@ export default async function SiemPage() {
         />
         <SiemNav />
         <div className="rounded border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-xs text-ops-danger">{data.message}</div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Security / SIEM"
         title="SIEM dashboard"
@@ -43,6 +43,6 @@ export default async function SiemPage() {
       {"message" in coverage
         ? null
         : <SiemCoverageMatrixPanel matrix={coverage} />}
-    </main>
+    </div>
   );
 }

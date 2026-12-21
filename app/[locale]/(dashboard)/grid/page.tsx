@@ -3,14 +3,11 @@ import { getAuditGridData, type DailyCheck } from "@/actions/grid";
 import GridFilters from "@/components/grid/grid-filters";
 import GridExportButton from "@/components/grid/grid-export-button";
 import PageHeader from "@/components/ui/page-header";
-import StatsCard from "@/components/ui/stats-card";
 import DraggableScroll from "@/components/ui/draggable-scroll";
 import { verifySession } from "@/lib/session";
-import { AlertTriangle, CheckCircle2, Circle, ClipboardCheck, Grid3X3, Server, Thermometer, TrendingUp, XCircle } from "lucide-react";
+import { CheckCircle2, Circle, Grid3X3, Thermometer, XCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import clsx from "clsx";
-import { OfflineBanner } from "@/components/mobile/offline-banner";
-import { BottomNav } from "@/components/mobile/bottom-nav";
 
 export default async function AuditGridPage({
   searchParams,
@@ -82,11 +79,9 @@ export default async function AuditGridPage({
   const coveragePct = totalPossibleChecks > 0 ? Math.round((totalChecks / totalPossibleChecks) * 100) : 0;
 
   return (
-    <>
-      <OfflineBanner />
-      <main className="flex h-[calc(100vh-56px)] w-full flex-col overflow-x-auto overflow-y-hidden pb-20">
-        <header className="flex-none border-b border-ops-border bg-ops-surface px-4 py-4 lg:px-6">
-        <div className="mx-auto max-w-[1600px]">
+    <div className="flex w-full flex-col lg:h-[calc(100dvh-80px)] lg:overflow-hidden">
+      <header className="flex-none border-b border-ops-border bg-ops-surface px-4 py-3 lg:px-6">
+        <div className="mx-auto max-w-[1920px]">
           <PageHeader
             eyebrow="Operate / Audit Grid"
             title="Audit grid"
@@ -98,18 +93,33 @@ export default async function AuditGridPage({
               </div>
             }
           />
-          <div className="stagger mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatsCard label="Devices" value={filteredGridData.length} icon={<Server className="size-4" />} tone="info" />
-            <StatsCard label="Total Checks" value={totalChecks} icon={<ClipboardCheck className="size-4" />} tone="neutral" />
-            <StatsCard label="OK Checks" value={okChecks} icon={<CheckCircle2 className="size-4" />} tone="success" meta={`${totalChecks > 0 ? Math.round((okChecks / totalChecks) * 100) : 0}% pass`} />
-            <StatsCard label="NOT OK Checks" value={notOkChecks} icon={<AlertTriangle className="size-4" />} tone={notOkChecks > 0 ? "danger" : "neutral"} />
-            <StatsCard label="Coverage" value={`${coveragePct}%`} icon={<TrendingUp className="size-4" />} tone="accent" />
-            <StatsCard label="Devices w/ Issue" value={devicesWithIssue} icon={<XCircle className="size-4" />} tone={devicesWithIssue > 0 ? "warning" : "neutral"} />
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ops-muted">
-            <LegendItem icon={<CheckCircle2 className="size-4 text-ops-success" />} label="OK" />
-            <LegendItem icon={<XCircle className="size-4 text-ops-danger" />} label="NOT OK" />
-            <LegendItem icon={<Circle className="size-4 text-ops-muted" />} label="No check" />
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="ops-panel grid flex-1 grid-cols-2 divide-x divide-y divide-ops-border overflow-hidden sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+              {[
+                { label: "Devices", value: filteredGridData.length, dot: "bg-ops-info" },
+                { label: "Checks", value: totalChecks, dot: "bg-ops-subtle" },
+                { label: "OK", value: okChecks, dot: "bg-ops-success", meta: `${totalChecks > 0 ? Math.round((okChecks / totalChecks) * 100) : 0}%` },
+                { label: "NOT OK", value: notOkChecks, dot: notOkChecks > 0 ? "bg-ops-danger" : "bg-ops-subtle" },
+                { label: "Coverage", value: `${coveragePct}%`, dot: "bg-ops-accent" },
+                { label: "With Issue", value: devicesWithIssue, dot: devicesWithIssue > 0 ? "bg-ops-warning" : "bg-ops-subtle" },
+              ].map((stat) => (
+                <div key={stat.label} className="px-3 py-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span aria-hidden className={`size-1.5 rounded-full ${stat.dot}`} />
+                    <span className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-ops-muted">{stat.label}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-baseline gap-1.5">
+                    <span className="font-mono text-[15px] font-semibold leading-tight tabular-nums text-ops-text">{stat.value}</span>
+                    {stat.meta && <span className="font-mono text-[10.5px] tabular-nums text-ops-muted">{stat.meta}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5 text-[11px] text-ops-muted">
+              <LegendItem icon={<CheckCircle2 className="size-3.5 text-ops-success" />} label="OK" />
+              <LegendItem icon={<XCircle className="size-3.5 text-ops-danger" />} label="NOT OK" />
+              <LegendItem icon={<Circle className="size-3.5 text-ops-muted" />} label="No check" />
+            </div>
           </div>
         </div>
       </header>
@@ -251,9 +261,7 @@ export default async function AuditGridPage({
           </table>
         </div>
       </DraggableScroll>
-    </main>
-    <BottomNav />
-    </>
+    </div>
   );
 }
 

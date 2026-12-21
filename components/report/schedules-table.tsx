@@ -9,6 +9,7 @@ import {
 import type { ReportScheduleItem } from "@/lib/report-schedules";
 import ScheduleDialog from "./schedule-dialog";
 import ActionButton from "@/components/ui/action-button";
+import PageHeader from "@/components/ui/page-header";
 import {
     AlertCircle,
     Calendar,
@@ -117,29 +118,28 @@ export default function SchedulesTable({ schedules, canAdminister }: SchedulesTa
     };
 
     return (
-        <div className="flex flex-col gap-4">
-            {/* Top Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ops-text">Report schedules</h1>
-                    <p className="text-xs text-ops-muted mt-0.5">
-                        Kelola jadwal pengiriman laporan otomatis harian, mingguan, dan bulanan via email.
-                    </p>
-                </div>
-                {canAdminister && (
-                    <ActionButton
-                        type="button"
-                        onClick={() => {
-                            setEditingSchedule(null);
-                            setDialogOpen(true);
-                        }}
-                        variant="primary"
-                        icon={<Plus className="size-4" />}
-                    >
-                        Buat Jadwal Baru
-                    </ActionButton>
-                )}
-            </div>
+        <div className="flex flex-col gap-3.5">
+            <PageHeader
+                eyebrow="Resolve / Report Schedules"
+                title="Report schedules"
+                description="Kelola jadwal pengiriman laporan otomatis harian, mingguan, dan bulanan via email."
+                actions={
+                    canAdminister ? (
+                        <ActionButton
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                                setEditingSchedule(null);
+                                setDialogOpen(true);
+                            }}
+                            variant="primary"
+                            icon={<Plus className="size-3.5" />}
+                        >
+                            Buat Jadwal Baru
+                        </ActionButton>
+                    ) : undefined
+                }
+            />
 
             {/* Alert / Feedback Notification */}
             {feedback && (

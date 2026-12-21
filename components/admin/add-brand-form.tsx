@@ -9,20 +9,29 @@ import { useState } from "react";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ops-muted";
 
-export default function AddBrandForm() {
+export default function AddBrandForm({
+    inModal = false,
+    onSuccess,
+}: {
+    inModal?: boolean;
+    onSuccess?: () => void;
+} = {}) {
     const [state, action, isPending] = useActionState(addBrand, undefined);
     const [preview, setPreview] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const lastHandledRef = useRef<unknown>(null);
     const router = useRouter();
 
     useEffect(() => {
-        if (state?.success) {
+        if (state?.success && lastHandledRef.current !== state) {
+            lastHandledRef.current = state;
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setPreview(null);
             if (fileInputRef.current) fileInputRef.current.value = "";
             router.refresh();
+            onSuccess?.();
         }
-    }, [state?.success, router]);
+    }, [state, router, onSuccess]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -42,11 +51,8 @@ export default function AddBrandForm() {
         }
     };
 
-    return (
-        <div className="ops-panel sticky top-24 p-5">
-            <h2 className="mb-5 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Create new brand</h2>
-
-            <form action={action} className="space-y-4">
+    const formContent = (
+        <form action={action} className="space-y-4">
                 {state?.message && !state?.success && (
                     <div className="rounded-md border border-ops-danger/25 bg-ops-danger-soft px-3 py-2.5 text-[13px] text-ops-danger">
                         {state.message}
@@ -131,6 +137,14 @@ export default function AddBrandForm() {
                     </ActionButton>
                 </div>
             </form>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+        <div className="ops-panel sticky top-24 p-5">
+            <h2 className="mb-5 text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Create new brand</h2>
+            {formContent}
         </div>
     );
 }

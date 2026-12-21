@@ -24,13 +24,13 @@ export default async function NcmFleetPage() {
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader
-        eyebrow="Admin / NCM"
+        eyebrow="Network / NCM Fleet"
         title="NCM fleet"
         description="Status heartbeat dan review drift terbuka untuk semua site NCM dalam satu layar. Data diambil langsung dari tiap site saat halaman dibuka."
       />
       <NcmFleetDashboard snapshot={snapshot} />
-    </main>
+    </div>
   );
 }

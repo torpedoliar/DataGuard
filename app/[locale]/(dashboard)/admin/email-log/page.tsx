@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { Mail } from "lucide-react";
 
 export const metadata = {
-    title: "Email Log | DataGuard"
+    title: "Email Log"
 };
 
 export default async function EmailLogPage({
@@ -30,15 +30,15 @@ export default async function EmailLogPage({
     const totalPages = Math.ceil(total / limit);
 
     return (
-        <main className="mx-auto flex w-full max-w-[1600px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
             <PageHeader
-                eyebrow="Admin / Governance"
+                eyebrow="Records / Email Log"
                 title="Email log"
                 description="History of PIC alert emails sent when a field audit reports devices NOT OK."
                 actions={
-                    <div className="inline-flex items-center gap-2 rounded-md border border-ops-border bg-ops-surface px-3 py-2 text-sm tabular-nums text-ops-muted">
-                        <Mail aria-hidden="true" className="size-4 text-ops-accent" />
-                        {total} emails
+                    <div className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs tabular-nums text-ops-muted">
+                        <Mail aria-hidden="true" className="size-3.5 text-ops-accent" />
+                        <span className="font-mono font-semibold text-ops-text">{total}</span> emails
                     </div>
                 }
             />
@@ -50,6 +50,6 @@ export default async function EmailLogPage({
                 search={search}
                 statusFilter={statusFilter}
             />
-        </main>
+        </div>
     );
 }

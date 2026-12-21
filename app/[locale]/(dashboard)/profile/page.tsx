@@ -7,8 +7,8 @@ import ProfileForm from "@/components/profile/profile-form";
 import PageHeader from "@/components/ui/page-header";
 
 export const metadata = {
-    title: "Profile | DataGuard",
-    description: "Manage your profie and security settings.",
+    title: "Profile",
+    description: "Manage your profile and security settings.",
 };
 
 export default async function ProfilePage() {
@@ -41,13 +41,13 @@ export default async function ProfilePage() {
     };
 
     return (
-        <main className="mx-auto flex w-full max-w-[1200px] animate-enter flex-col gap-6 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-4xl animate-enter flex-col gap-4 px-4 py-4 lg:px-6">
             <PageHeader
                 eyebrow="Account / Profile"
                 title="Profile settings"
                 description="Kelola foto profil dan keamanan akun Anda."
             />
             <ProfileForm user={userData} />
-        </main>
+        </div>
     );
 }

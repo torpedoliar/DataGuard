@@ -11,28 +11,36 @@ type Site = { id: number; name: string; code: string };
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ops-muted";
 const fieldClass = "ops-input h-9 w-full px-3 text-sm";
 
-export default function AddUserForm({ sites }: { sites: Site[] }) {
+export default function AddUserForm({
+    sites,
+    inModal = false,
+    onSuccess,
+}: {
+    sites: Site[];
+    inModal?: boolean;
+    onSuccess?: () => void;
+}) {
     const [state, action, isPending] = useActionState(createUser, undefined);
     const formRef = useRef<HTMLFormElement>(null);
+    const lastHandledRef = useRef<unknown>(null);
     const router = useRouter();
     const [role, setRole] = useState("staff");
 
     useEffect(() => {
-        if (state?.success) {
+        if (state?.success && lastHandledRef.current !== state) {
+            lastHandledRef.current = state;
             formRef.current?.reset();
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setRole("staff");
             router.refresh();
+            onSuccess?.();
         }
-    }, [state?.success, router]);
+    }, [state, router, onSuccess]);
 
-    return (
-        <div className="ops-panel p-5">
-            <div className="mb-4 flex items-center gap-2">
-                <UserPlus aria-hidden="true" className="size-4 text-ops-accent" />
-                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new user</h2>
-            </div>
-
-            <form ref={formRef} action={action} className="space-y-5">
-                <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 lg:grid-cols-4">
+    const formContent = (
+        <>
+            <form ref={formRef} action={action} className="space-y-4">
+                <div className={inModal ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1 items-end gap-4 md:grid-cols-2 lg:grid-cols-4"}>
                     <div className="lg:col-span-1">
                         <label htmlFor="new-user-username" className={labelClass}>
                             Username *
@@ -96,7 +104,7 @@ export default function AddUserForm({ sites }: { sites: Site[] }) {
                         <p className="mb-3 text-[13px] font-medium text-ops-muted">
                             Data Center Access (Sites)
                         </p>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                        <div className={inModal ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"}>
                             {sites.map((site) => (
                                 <label key={site.id} className="flex cursor-pointer items-start gap-2">
                                     <input
@@ -144,6 +152,18 @@ export default function AddUserForm({ sites }: { sites: Site[] }) {
                     {state.message}
                 </div>
             )}
+        </>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+        <div className="ops-panel p-5">
+            <div className="mb-4 flex items-center gap-2">
+                <UserPlus aria-hidden="true" className="size-4 text-ops-accent" />
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ops-text">Add new user</h2>
+            </div>
+            {formContent}
         </div>
     );
 }

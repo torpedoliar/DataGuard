@@ -10,10 +10,13 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
+import { Modal } from "@/components/ui/modal";
+import PageHeader from "@/components/ui/page-header";
 import StatusBadge from "@/components/ui/status-badge";
-import { ArrowDown, ArrowUp, ArrowUpDown, Database, Edit, Key, Mail, Search, Shield, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Database, Edit, Key, Mail, Plus, Search, Shield, Trash2, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
+import AddUserForm from "./add-user-form";
 import EditUserForm from "./edit-user-form";
 import ResetPasswordModal from "./reset-password-modal";
 
@@ -35,9 +38,10 @@ type SortDir = "asc" | "desc";
 
 const fieldClass = "ops-input h-9 px-3 text-sm";
 
-export default function UserTable({ users, sites, currentUserId }: { users: User[]; sites: Site[]; currentUserId: number }) {
+export default function UserTable({ users, sites, currentUserId, showHeader = false }: { users: User[]; sites: Site[]; currentUserId: number; showHeader?: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [addingUser, setAddingUser] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [resettingUser, setResettingUser] = useState<User | null>(null);
@@ -112,7 +116,26 @@ export default function UserTable({ users, sites, currentUserId }: { users: User
   const hasFilters = search || roleFilter !== "All" || statusFilter !== "All";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {showHeader && (
+        <PageHeader
+          eyebrow="Global / Users"
+          title="User management"
+          description="Manage system users, roles, site access, and permissions."
+          actions={
+            <>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                <Users aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                <span className="font-mono font-semibold tabular-nums text-ops-text">{users.length}</span>
+                <span>users</span>
+              </span>
+              <ActionButton type="button" size="sm" icon={<Plus aria-hidden="true" className="size-3.5" />} onClick={() => setAddingUser(true)}>
+                Add User
+              </ActionButton>
+            </>
+          }
+        />
+      )}
       <DataToolbar>
         <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex w-full flex-wrap items-center gap-3 xl:w-auto">
@@ -232,6 +255,16 @@ export default function UserTable({ users, sites, currentUserId }: { users: User
         </DataTable>
       </DataTableFrame>
 
+      {addingUser && (
+        <Modal
+          open={addingUser}
+          onClose={() => setAddingUser(false)}
+          title="Add new user"
+          panelClassName="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+        >
+          <AddUserForm sites={sites} inModal onSuccess={() => setAddingUser(false)} />
+        </Modal>
+      )}
       {editingUser && <EditUserForm user={editingUser} sites={sites} onClose={() => setEditingUser(null)} />}
       {resettingUser && <ResetPasswordModal user={resettingUser} onClose={() => setResettingUser(null)} />}
     </div>

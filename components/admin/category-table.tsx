@@ -10,9 +10,12 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
-import { ArrowDown, ArrowUp, Edit, Search, Tag, Trash2, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import PageHeader from "@/components/ui/page-header";
+import { ArrowDown, ArrowUp, Edit, Plus, Search, Tag, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import AddCategoryForm from "./add-category-form";
 import EditCategoryModal from "./edit-category-modal";
 
 type Category = {
@@ -23,8 +26,9 @@ type Category = {
 
 const fieldClass = "ops-input h-9 px-3 text-sm";
 
-export default function CategoryTable({ categories }: { categories: Category[] }) {
+export default function CategoryTable({ categories, showHeader = false }: { categories: Category[]; showHeader?: boolean }) {
   const [isPending, startTransition] = useTransition();
+  const [addingCategory, setAddingCategory] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const router = useRouter();
@@ -70,7 +74,36 @@ export default function CategoryTable({ categories }: { categories: Category[] }
   }, [categories, search, sortDir]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {showHeader && (
+        <PageHeader
+          eyebrow="Records / Categories"
+          title="Category management"
+          description="Manage device categories for inventory organization."
+          actions={
+            <>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                <Tag aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                <span className="font-mono font-semibold tabular-nums text-ops-text">{categories.length}</span>
+                <span>categories</span>
+              </span>
+              <ActionButton type="button" size="sm" icon={<Plus aria-hidden="true" className="size-3.5" />} onClick={() => setAddingCategory(true)}>
+                Add Category
+              </ActionButton>
+            </>
+          }
+        />
+      )}
+      {addingCategory && (
+        <Modal
+          open={addingCategory}
+          onClose={() => setAddingCategory(false)}
+          title="Add new category"
+          panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+        >
+          <AddCategoryForm inModal onSuccess={() => setAddingCategory(false)} />
+        </Modal>
+      )}
       {editingCategory && (
         <EditCategoryModal category={editingCategory} onClose={() => setEditingCategory(null)} editAction={editCategory} />
       )}
@@ -105,7 +138,7 @@ export default function CategoryTable({ categories }: { categories: Category[] }
           </DataTableHead>
           <DataTableBody>
             {filtered.length === 0 ? (
-              <DataTableEmpty colSpan={2} title={search ? "No categories match your search" : "No categories defined"} description="Add a category above to classify devices." />
+              <DataTableEmpty colSpan={2} title={search ? "No categories match your search" : "No categories defined"} description="Use Add Category to classify devices." />
             ) : (
               filtered.map((category) => (
                 <tr key={category.id}>

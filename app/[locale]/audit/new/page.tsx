@@ -1,14 +1,17 @@
 import { getCategories, getDevices } from "@/actions/master-data";
 import { getRacks } from "@/actions/rack-management";
 import { getLocations } from "@/actions/locations";
+import { getSettings } from "@/actions/settings";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import ActionButton from "@/components/ui/action-button";
+import AppLogo from "@/components/ui/app-logo";
 import PageHeader from "@/components/ui/page-header";
 import { verifySession } from "@/lib/session";
 import { db } from "@/db";
 import { checklistEntries } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { ArrowLeft, QrCode } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function NewAuditPage(props: { searchParams: Promise<{ deviceId?: string }> }) {
@@ -71,8 +74,25 @@ export default async function NewAuditPage(props: { searchParams: Promise<{ devi
       .then((res) => res[0] ?? null)
     : null;
 
+  const appSettings = await getSettings();
+
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 lg:px-6">
+    <div className="min-h-dvh bg-ops-bg text-ops-text">
+      <div className="border-b border-ops-border bg-ops-surface px-4 py-2.5 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3">
+          <Link href="/checklist" className="inline-flex min-w-0 items-center gap-2" title={appSettings.appName}>
+            <AppLogo logoPath={appSettings.logoPath} appName={appSettings.appName} size="sm" />
+            <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ops-text">{appSettings.appName}</span>
+          </Link>
+          {session.activeSiteName && (
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-ops-border bg-ops-surface-raised px-2 text-xs font-medium text-ops-muted">
+              <span className="size-1.5 rounded-full bg-ops-success" aria-hidden />
+              <span className="max-w-[160px] truncate">{session.activeSiteName}</span>
+            </span>
+          )}
+        </div>
+      </div>
+      <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Operate / Field Audit"
         title="New Audit Entry"
@@ -97,6 +117,7 @@ export default async function NewAuditPage(props: { searchParams: Promise<{ devi
         prefillDeviceId={prefillDeviceId}
         existingTodayEntry={existingTodayEntry}
       />
-    </main>
+      </main>
+    </div>
   );
 }

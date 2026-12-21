@@ -13,7 +13,7 @@ export default async function SiemIocsPage() {
   const data = await getSiemIocs();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1920px] animate-enter flex-col gap-3.5 px-4 py-4 lg:px-6">
       <PageHeader eyebrow="Security / SIEM" title="IOC watchlist" description="Indikator kompromi yang dicocokkan otomatis ke event oleh rule indicator_match." />
       <SiemNav />
       {"message" in data && data.message ? (
@@ -21,6 +21,6 @@ export default async function SiemIocsPage() {
       ) : (
         <SiemIocsForm iocs={"iocs" in data ? data.iocs : []} />
       )}
-    </main>
+    </div>
   );
 }

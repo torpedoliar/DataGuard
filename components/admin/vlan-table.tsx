@@ -9,9 +9,12 @@ import {
   DataTableFrame,
   DataTableHead,
 } from "@/components/ui/data-table";
+import { Modal } from "@/components/ui/modal";
+import PageHeader from "@/components/ui/page-header";
 import StatusBadge from "@/components/ui/status-badge";
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit, Network, Plus, Search, Trash2, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import AddVlanForm from "./add-vlan-form";
 import DeleteVlanModal from "./delete-vlan-modal";
 import EditVlanModal from "./edit-vlan-modal";
 
@@ -28,7 +31,8 @@ type SortDir = "asc" | "desc";
 
 const fieldClass = "ops-input h-9 px-3 text-sm";
 
-export default function VlanTable({ vlans }: { vlans: Vlan[] }) {
+export default function VlanTable({ vlans, showHeader = false }: { vlans: Vlan[]; showHeader?: boolean }) {
+  const [addingVlan, setAddingVlan] = useState(false);
   const [editingVlan, setEditingVlan] = useState<Vlan | null>(null);
   const [deletingVlan, setDeletingVlan] = useState<Vlan | null>(null);
   const [search, setSearch] = useState("");
@@ -70,7 +74,26 @@ export default function VlanTable({ vlans }: { vlans: Vlan[] }) {
   }, [vlans, search, sortKey, sortDir]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {showHeader && (
+        <PageHeader
+          eyebrow="Network / VLANs"
+          title="VLAN management"
+          description="Manage Virtual LAN segments, subnets, and scopes available to access and trunk ports."
+          actions={
+            <>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded border border-ops-border bg-ops-surface px-2.5 text-xs text-ops-muted">
+                <Network aria-hidden="true" className="size-3.5 text-ops-subtle" />
+                <span className="font-mono font-semibold tabular-nums text-ops-text">{vlans.length}</span>
+                <span>VLANs</span>
+              </span>
+              <ActionButton type="button" size="sm" icon={<Plus aria-hidden="true" className="size-3.5" />} onClick={() => setAddingVlan(true)}>
+                Add VLAN
+              </ActionButton>
+            </>
+          }
+        />
+      )}
       <DataToolbar>
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:w-72">
@@ -99,7 +122,7 @@ export default function VlanTable({ vlans }: { vlans: Vlan[] }) {
           </DataTableHead>
           <DataTableBody>
             {filtered.length === 0 ? (
-              <DataTableEmpty colSpan={5} title={search ? "No VLANs match your search" : "No VLANs defined"} description="Create a VLAN from the form above." />
+              <DataTableEmpty colSpan={5} title={search ? "No VLANs match your search" : "No VLANs defined"} description="Use Add VLAN to register a network segment." />
             ) : (
               filtered.map((vlan) => (
                 <tr key={vlan.id} className="transition-colors">
@@ -126,6 +149,16 @@ export default function VlanTable({ vlans }: { vlans: Vlan[] }) {
         </DataTable>
       </DataTableFrame>
 
+      {addingVlan && (
+        <Modal
+          open={addingVlan}
+          onClose={() => setAddingVlan(false)}
+          title="Add new VLAN"
+          panelClassName="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-ops-border bg-ops-surface shadow-[var(--shadow-overlay)]"
+        >
+          <AddVlanForm inModal onSuccess={() => setAddingVlan(false)} />
+        </Modal>
+      )}
       {editingVlan && <EditVlanModal vlan={editingVlan} onClose={() => setEditingVlan(null)} />}
       {deletingVlan && <DeleteVlanModal vlan={deletingVlan} onClose={() => setDeletingVlan(null)} />}
     </div>

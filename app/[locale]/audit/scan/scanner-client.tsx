@@ -3,11 +3,21 @@
 import { useEffect, useState } from "react";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ActionButton from "@/components/ui/action-button";
+import AppLogo from "@/components/ui/app-logo";
 import PageHeader from "@/components/ui/page-header";
 import { AlertTriangle, ArrowLeft, Camera, ScanLine } from "lucide-react";
 
-export default function QRScannerClient() {
+export default function QRScannerClient({
+  appName = "DataGuard",
+  logoPath = null,
+  siteName = null,
+}: {
+  appName?: string;
+  logoPath?: string | null;
+  siteName?: string | null;
+}) {
   const router = useRouter();
   const [scanError, setScanError] = useState<string | null>(null);
 
@@ -34,10 +44,10 @@ export default function QRScannerClient() {
             scanner?.clear();
             router.push(`/audit/new?deviceId=${deviceId}`);
           } else {
-            setScanError("Invalid DC Check QR code format.");
+            setScanError(`Invalid ${appName} QR code format.`);
           }
         } catch {
-          setScanError("Scanned text is not a valid DC Check URL.");
+          setScanError(`Scanned text is not a valid ${appName} URL.`);
         }
       }
 
@@ -55,10 +65,25 @@ export default function QRScannerClient() {
     return () => {
       scanner?.clear().catch(() => undefined);
     };
-  }, [router]);
+  }, [router, appName]);
 
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-5 px-4 py-5 lg:px-6">
+    <div className="min-h-dvh bg-ops-bg text-ops-text">
+      <div className="border-b border-ops-border bg-ops-surface px-4 py-2.5 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[960px] items-center justify-between gap-3">
+          <Link href="/checklist" className="inline-flex min-w-0 items-center gap-2" title={appName}>
+            <AppLogo logoPath={logoPath} appName={appName} size="sm" />
+            <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ops-text">{appName}</span>
+          </Link>
+          {siteName && (
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-ops-border bg-ops-surface-raised px-2 text-xs font-medium text-ops-muted">
+              <span className="size-1.5 rounded-full bg-ops-success" aria-hidden />
+              <span className="max-w-[160px] truncate">{siteName}</span>
+            </span>
+          )}
+        </div>
+      </div>
+      <main className="mx-auto flex w-full max-w-[960px] flex-col gap-4 px-4 py-4 lg:px-6">
       <PageHeader
         eyebrow="Operate / QR Scanner"
         title="Scan Device QR"
@@ -115,6 +140,7 @@ export default function QRScannerClient() {
           </aside>
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   );
 }
