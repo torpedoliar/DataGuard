@@ -34,3 +34,7 @@ DC-Check: aplikasi Next.js 16 (App Router, React 19, Tailwind v4, PostgreSQL + D
 1. Baca peta modul terkait di `docs/modules/` terlebih dahulu sebelum menelusuri file luas.
 2. Cari dan grep di dalam folder modul terkait dulu (misalnya `lib/epdr/`, `lib/siem/`, `components/rack3d/`).
 3. Telusuri caller di luar modul hanya ketika kontrak fungsi, skema DB, payload API, atau event bersama berubah.
+
+## Rujukan
+- **Issue tracker**: GitHub Issues `torpedoliar/DataGuard` (sesuai `version.json`).
+- **Label triage**: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
