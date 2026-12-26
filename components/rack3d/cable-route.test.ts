@@ -150,3 +150,14 @@ describe("buildCables", () => {
     expect(buildCables(layoutRacks([rack("R1", 1, [dev(1, 10)])]), [null]).cables).toEqual([]);
   });
 });
+
+it("keeps dense bundles close to the rotated side rail and returns to the correct port", () => {
+    const rack = { x: 2, z: 3, rotationY: Math.PI / 2, rackTop: 2 };
+    const a = portAnchor(rack, { rackPosition: 2, uHeight: 1 }, { x: 0.1, y: 0 }, 0.3);
+    const b = portAnchor(rack, { rackPosition: 8, uHeight: 1 }, { x: -0.1, y: 0 });
+    const path = routeCable(a, b, { trayY: 2.4, aisleX: 4, lane: 47, sameRack: true });
+    expect(path[2][2]).toBeCloseTo(3 - 0.268);
+    expect(path[1][0] - a.pos[0]).toBeLessThan(0.13);
+    expect(path.at(-1)).toEqual(b.pos);
+    expect(axisAligned(path)).toBe(true);
+});

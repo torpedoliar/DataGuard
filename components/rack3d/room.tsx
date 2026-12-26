@@ -6,7 +6,7 @@ import type { SceneRack } from "@/lib/rack-filter";
 import type { RoomAppearance } from "@/lib/room-appearance";
 import { ROOM_HEIGHT, TILE, rackHeight } from "./constants";
 import { coldAisleTiles, floorPlanRect, roomRect, type Bounds, type PlacedRack } from "./layout";
-import { floorBumpTexture, floorTileTexture, perforatedTileTexture, repeated, wallpaperTexture } from "./textures";
+import { returnGrille, ceilingTexture, floorLightTexture, wallPanelTexture, floorBumpTexture, floorTileTexture, perforatedTileTexture, repeated, wallpaperTexture } from "./textures";
 import { useImageTexture } from "./use-image-texture";
 import { ceilingLights } from "./ceiling-lights";
 import { useLabelTexture } from "./use-label-texture";
@@ -36,7 +36,9 @@ function Walls({ r, dark, appearance, height = ROOM_HEIGHT }: { r: ReturnType<ty
     const cx = (r.x0 + r.x1) / 2;
     const cz = (r.z0 + r.z1) / 2;
     const custom = useImageTexture(appearance.wallpaper === "custom" ? appearance.wallpaperPath : null);
-    const base = appearance.wallpaper === "custom" ? custom : appearance.wallpaper === "none" ? null : wallpaperTexture(appearance.wallpaper);
+    const base = appearance.wallpaper === "custom" ? custom : appearance.wallpaper === "none" ? wallPanelTexture() : wallpaperTexture(appearance.wallpaper);
+    const ceiling = useMemo(() => repeated(ceilingTexture(), w / TILE, d / TILE), [w, d]);
+    useEffect(() => () => ceiling.dispose(), [ceiling]);
     const stretch = appearance.wallpaper === "custom" && appearance.wallpaperMode === "stretch";
 
     const walls = useMemo(() => [
@@ -46,8 +48,8 @@ function Walls({ r, dark, appearance, height = ROOM_HEIGHT }: { r: ReturnType<ty
         { len: d, pos: [r.x1, height / 2, cz] as const, rot: -Math.PI / 2 },
     ], [w, d, cx, cz, r.x0, r.x1, r.z0, r.z1, height]);
     const maps = useMemo(
-        () => (base ? walls.map((wall) => (stretch ? repeated(base, 1, 1) : repeated(base, wall.len / WALL_REPEAT, height / WALL_REPEAT))) : null),
-        [base, stretch, walls, height],
+        () => (base ? walls.map((wall) => (stretch ? repeated(base, 1, 1) : appearance.wallpaper === "none" ? repeated(base, Math.max(1, Math.round(wall.len / 1.2)), 1) : repeated(base, wall.len / WALL_REPEAT, height / WALL_REPEAT))) : null),
+        [base, stretch, walls, height, appearance.wallpaper],
     );
     useEffect(() => () => maps?.forEach((t) => t.dispose()), [maps]);
 
@@ -79,17 +81,22 @@ function Walls({ r, dark, appearance, height = ROOM_HEIGHT }: { r: ReturnType<ty
             ))}
             <mesh position={[cx, height, cz]} rotation-x={Math.PI / 2}>
                 <planeGeometry args={[w, d]} />
-                <meshStandardMaterial color={plain} roughness={0.9} />
+                <meshStandardMaterial color={tint} map={ceiling} roughness={0.83} metalness={0.11} />
             </mesh>
         </>
     );
 }
 
-function CableTrays({ placed }: { placed: PlacedRack<SceneRack>[] }) {
+function CableTrays({ placed, height, manual }: { height: number; manual: boolean; placed: PlacedRack<SceneRack>[] }) {
     const rows = useMemo(() => {
         const byRow = new Map<string, PlacedRack<SceneRack>[]>();
-        for (const p of placed) byRow.set(`${p.row}:${p.z.toFixed(3)}`, [...(byRow.get(`${p.row}:${p.z.toFixed(3)}`) ?? []), p]);
-        return [...byRow.values()].map((list) => {
+        for (const p of placed) {
+            const key = (manual ? "" : p.row) + ":" + p.z.toFixed(3);
+            const list = byRow.get(key) ?? [];
+            list.push(p);
+            byRow.set(key, list);
+        }
+        return [...byRow.values()].filter((list) => !manual || list.length > 1).map((list) => {
             const xs = list.map((p) => p.x);
             return {
                 z: list[0].z,
@@ -97,8 +104,8 @@ function CableTrays({ placed }: { placed: PlacedRack<SceneRack>[] }) {
                 x1: Math.max(...xs) + 0.4,
                 y: Math.max(...list.map((p) => rackHeight(p.rack.totalU || 42))) + 0.35,
             };
-        });
-    }, [placed]);
+        }).filter((row) => row.y + 0.08 < height);
+    }, [placed, height, manual]);
 
     return (
         <>
@@ -114,7 +121,7 @@ function CableTrays({ placed }: { placed: PlacedRack<SceneRack>[] }) {
                                 <meshStandardMaterial color="#9aa1a8" metalness={0.75} roughness={0.5} />
                             </mesh>
                         ))}
-                        <Instances limit={rungs}>
+                        <Instances key={rungs} limit={rungs}>
                             <boxGeometry args={[0.012, 0.01, 0.3]} />
                             <meshStandardMaterial color="#7c858d" metalness={0.75} roughness={0.5} />
                             {Array.from({ length: rungs }, (_, k) => (
@@ -122,8 +129,8 @@ function CableTrays({ placed }: { placed: PlacedRack<SceneRack>[] }) {
                             ))}
                         </Instances>
                         {[-len / 2 + 0.05, len / 2 - 0.05].map((x) => (
-                            <mesh key={x} position={[x, (ROOM_HEIGHT - r.y) / 2, 0]}>
-                                <cylinderGeometry args={[0.006, 0.006, ROOM_HEIGHT - r.y, 6]} />
+                            <mesh key={x} position={[x, (height - r.y) / 2, 0]}>
+                                <cylinderGeometry args={[0.006, 0.006, height - r.y, 6]} />
                                 <meshStandardMaterial color="#6b7280" metalness={0.8} roughness={0.3} />
                             </mesh>
                         ))}
@@ -153,6 +160,13 @@ export function Room({ cutaway = false, placed, b, floorPlanUrl, dark, reflectio
     const cz = (r.z0 + r.z1) / 2;
     const bump = useMemo(() => repeated(floorBumpTexture(), w / TILE, d / TILE), [w, d]);
     useEffect(() => () => bump.dispose(), [bump]);
+    const wash = useMemo(() => repeated(floorLightTexture(), Math.max(1, Math.floor(w / 1.8)), Math.max(1, Math.floor(d / 2.4))), [w, d]);
+    useEffect(() => () => wash.dispose(), [wash]);
+    const reflectedLight = {
+        emissiveMap: wash,
+        emissive: appearance.lightColor ?? (dark ? "#adcef5" : "#f9fcff"),
+        emissiveIntensity: appearance.lightBrightness * (dark ? 0.032 : 0.066),
+    };
     const floorTex = useMemo(() => repeated(floorTileTexture(dark), w / TILE, d / TILE), [dark, w, d]);
     useEffect(() => () => floorTex.dispose(), [floorTex]);
     const plan = useImageTexture(floorPlanUrl);
@@ -168,22 +182,23 @@ export function Room({ cutaway = false, placed, b, floorPlanUrl, dark, reflectio
                 <planeGeometry args={[w, d]} />
                 {reflections ? (
                     <MeshReflectorMaterial
+                        {...reflectedLight}
                         map={floorTex}
                         bumpMap={bump}
                         bumpScale={0.002}
                         resolution={512}
                         blur={[300, 80]}
                         mixBlur={1}
-                        mixStrength={0.19}
+                        mixStrength={0.28}
                         mirror={0}
                         depthScale={0.6}
                         minDepthThreshold={0.4}
                         maxDepthThreshold={1.2}
-                        roughness={0.84}
+                        roughness={0.65}
                         metalness={0.2}
                     />
                 ) : (
-                    <meshStandardMaterial map={floorTex} bumpMap={bump} bumpScale={0.002} roughness={0.8} metalness={0.1} />
+                    <meshStandardMaterial {...reflectedLight} map={floorTex} bumpMap={bump} bumpScale={0.003} roughness={0.62} metalness={0.14} />
                 )}
             </mesh>
 
@@ -193,7 +208,7 @@ export function Room({ cutaway = false, placed, b, floorPlanUrl, dark, reflectio
                     <meshStandardMaterial map={plan} roughness={0.9} />
                 </mesh>
             ) : (
-                <Instances limit={Math.max(1, cold.length)} receiveShadow>
+                <Instances key={cold.length} limit={Math.max(1, cold.length)} receiveShadow>
                     <planeGeometry args={[TILE, TILE]} />
                     <meshStandardMaterial
                         map={perforatedTileTexture(dark)}
@@ -210,20 +225,32 @@ export function Room({ cutaway = false, placed, b, floorPlanUrl, dark, reflectio
             <Walls r={r} dark={dark} appearance={appearance} height={roomHeight} />
 
             {!cutaway && <>
+            {w >= 3.6 && d >= 2.4 && <Instances limit={panels.length} frames={1} key={`returns-${w}-${d}-${cx}-${cz}-${roomHeight}`}>
+                <planeGeometry args={[0.57, 0.57]} />
+                <meshStandardMaterial map={returnGrille()} roughness={0.54} metalness={0.28} />
+                {panels.filter(([x], i) => x < cx && i % 2 === 0).map(([x, z]) => (
+                    <Instance key={`${x},${z}`} position={[x + 0.9, roomHeight - 0.006, z]} rotation={[Math.PI / 2, 0, 0]} />
+                ))}
+            </Instances>}
             <Instances limit={Math.max(1, panels.length)} frames={1} key={`housings-${w}-${d}-${cx}-${cz}-${roomHeight}`}>
                 <boxGeometry args={[0.36, 0.055, 1.32]} />
                 <meshStandardMaterial color="#46545c" metalness={0.68} roughness={0.42} />
                 {panels.map(([x, z]) => <Instance key={`${x},${z}`} position={[x, roomHeight - 0.032, z]} />)}
             </Instances>
+            <Instances limit={Math.max(1, panels.length)} frames={1} key={`reflectors-${w}-${d}-${cx}-${cz}-${roomHeight}`}>
+                <planeGeometry args={[0.321, 1.28]} />
+                <meshStandardMaterial color="#ced5d8" metalness={0.45} roughness={0.3} emissive={appearance.lightColor ?? "#e9f2ff"} emissiveIntensity={appearance.lightBrightness * 0.36} />
+                {panels.map(([x, z]) => <Instance key={`${x},${z}`} position={[x, roomHeight - 0.0605, z]} rotation={[Math.PI / 2, 0, 0]} />)}
+            </Instances>
             <Instances limit={Math.max(1, panels.length * 2)} frames={1} key={`diffusers-${w}-${d}-${cx}-${cz}-${roomHeight}`}>
                 <planeGeometry args={[0.105, 1.24]} />
-                <meshStandardMaterial color={appearance.lightBrightness === 0 ? "#626970" : "#edf1ee"} emissive={appearance.lightColor ?? "#fff5df"} emissiveIntensity={appearance.lightBrightness * 1.4} />
+                <meshStandardMaterial color={appearance.lightBrightness === 0 ? "#626970" : "#edf1ee"} emissive={appearance.lightColor ?? (dark ? "#c9dff2" : "#f5faff")} emissiveIntensity={appearance.lightBrightness * 1.4} />
                 {panels.flatMap(([x, z]) => [-0.085, 0.085].map((dx) => <Instance key={`${x},${z},${dx}`} position={[x + dx, roomHeight - 0.061, z]} rotation={[Math.PI / 2, 0, 0]} />))}
             </Instances>
 
             </>}
             {temp && <TempLabel temp={temp} x={cx} z={r.z0 + 0.02} height={roomHeight} />}
-            {!exactBounds && <CableTrays placed={placed} />}
+            {!cutaway && <CableTrays placed={placed} height={roomHeight} manual={exactBounds} />}
         </group>
     );
 }

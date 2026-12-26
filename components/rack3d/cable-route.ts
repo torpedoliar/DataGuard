@@ -14,6 +14,7 @@ export interface Anchor {
     facing: 1 | -1;
     rowZ: number;
     rackTop: number;
+    lateral?: number;
     direction?: [number, number];
 }
 
@@ -34,7 +35,7 @@ export function portAnchor(
     const lz = FRONT_Z + 0.004 + slide;
     const sin = Math.sin(rack.rotationY), cos = Math.cos(rack.rotationY);
     const x = slot?.x ?? 0;
-    return { pos: [rack.x + x * cos + lz * sin, y, rack.z - x * sin + lz * cos], facing: dir, direction: [sin, cos], rowZ: rack.z, rackTop: rack.rackTop };
+    return { pos: [rack.x + x * cos + lz * sin, y, rack.z - x * sin + lz * cos], facing: dir, lateral: x, direction: [sin, cos], rowZ: rack.z, rackTop: rack.rackTop };
 }
 
 const dedupe = (pts: Vec3[]) =>
@@ -45,20 +46,32 @@ const dedupe = (pts: Vec3[]) =>
 // front, into its port. Same-rack links loop in front of the rack; a peer
 // outside this room ends just above the rack.
 export function routeCable(a: Anchor, b: Anchor | null, opts: { trayY: number; aisleX: number; lane: number; sameRack: boolean }): Vec3[] {
-    const off = opts.lane * LANE;
+    // Stack lanes into a shallow bundle instead of pushing the 48th cable
+    // half a metre into the aisle. Local X follows manual cabinet rotation.
+    const off = (opts.lane % 6) * LANE;
+    const side = (e: Anchor, p: Vec3): Vec3 => {
+        if (e.lateral == null || !e.direction) return p;
+        const dx = 0.244 + (Math.floor(opts.lane / 6) % 4) * 0.008 - e.lateral;
+        return [p[0] + e.direction[1] * dx, p[1], p[2] - e.direction[0] * dx];
+    };
     const front = (e: Anchor): Vec3 => [e.pos[0] + (e.direction?.[0] ?? 0) * (OUT + off), e.pos[1], e.pos[2] + (e.direction?.[1] ?? e.facing) * (OUT + off)];
     const a1 = front(a);
-    if (!b) return dedupe([a.pos, a1, [a1[0], a.rackTop + 0.15 + off, a1[2]]]);
-    if (opts.sameRack) {
-        return dedupe([a.pos, a1, [a1[0], b.pos[1], a1[2]], [b.pos[0], b.pos[1], a1[2]], b.pos]);
-    }
+    const left = side(a, a1);
+    if (!b) return dedupe([a.pos, a1, left, [left[0], a.rackTop + 0.15 + off, left[2]]]);
     const b1 = front(b);
+    const right = side(b, b1);
+    if (opts.sameRack) {
+        if (a.lateral == null || b.lateral == null) {
+            return dedupe([a.pos, a1, [a1[0], b.pos[1], a1[2]], [b.pos[0], b.pos[1], a1[2]], b.pos]);
+        }
+        return dedupe([a.pos, a1, left, [left[0], right[1], left[2]], right, b1, b.pos]);
+    }
     const ty = opts.trayY + off;
-    const pts: Vec3[] = [a.pos, a1, [a1[0], ty, a1[2]], [a1[0], ty, a.rowZ]];
+    const pts: Vec3[] = [a.pos, a1, left, [left[0], ty, left[2]], [left[0], ty, a.rowZ]];
     if (Math.abs(a.rowZ - b.rowZ) > 1e-6) {
         pts.push([opts.aisleX + off, ty, a.rowZ], [opts.aisleX + off, ty, b.rowZ]);
     }
-    pts.push([b1[0], ty, b.rowZ], [b1[0], ty, b1[2]], b1, b.pos);
+    pts.push([right[0], ty, b.rowZ], [right[0], ty, right[2]], right, b1, b.pos);
     return dedupe(pts);
 }
 
@@ -100,8 +113,12 @@ export function buildCables(placed: PlacedRack<SceneRack>[], watchedDeviceIds: (
     const trayY = Math.max(...placed.map((p) => rackHeight(p.rack.totalU || 42))) + 0.35;
     const aisleX = Math.max(...placed.map((p) => p.x)) + RACK_W / 2 + 0.6;
     const placement = (p: PlacedRack<SceneRack>) => ({ x: p.x, z: p.z, rotationY: p.rotationY, rackTop: rackHeight(p.rack.totalU || 42) });
-    const slotOf = (w: Where, portId: number | null) =>
-        portId == null ? null : portFace(w.d, (w.d.uHeight || 1) * U - 0.0015)?.slots.find((s) => s.portId === portId) ?? null;
+    const faces = new Map<number, PortFaceSlot[]>();
+    const slotOf = (w: Where, portId: number | null) => {
+        if (portId == null) return null;
+        if (!faces.has(w.d.id)) faces.set(w.d.id, portFace(w.d, (w.d.uHeight || 1) * U - 0.0015)?.slots ?? []);
+        return faces.get(w.d.id)?.find((s) => s.portId === portId) ?? null;
+    };
     const isNetwork = (w: Where) => deviceKind(w.d.categoryName, w.d.name) === "network";
 
     // One lane per cable across all watched devices, so two devices never draw

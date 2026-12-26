@@ -11,6 +11,7 @@ import { DeviceModel, CHASSIS_D } from "./device-model";
 import { useLabelTexture } from "./use-label-texture";
 import { chassisCoverTexture } from "./textures";
 import { portFace } from "./port-face";
+import { RearPanel } from "./rear-hardware";
 import { FADE } from "./use-fade";
 
 // Open-incident count beside the rack at the device's height, coloured by
@@ -26,7 +27,8 @@ function IncidentBadge({ incidents, h }: { incidents: OpenIncidents; h: number }
     );
 }
 
-export function RackDevice({ device, tracedPortId, selected, faded, accent, colorBy, onSelect, floatCard, detailed = true }: {
+export function RackDevice({ rear = false, device, tracedPortId, selected, faded, accent, colorBy, onSelect, floatCard, detailed = true }: {
+    rear?: boolean;
     tracedPortId?: number | null;
     device: FilteredDevice;
     selected: boolean;
@@ -53,7 +55,7 @@ export function RackDevice({ device, tracedPortId, selected, faded, accent, colo
     useFrame((_, dt) => {
         const g = slider.current;
         if (!g) return;
-        const target = selected ? SLIDE : 0;
+        const target = selected && !rear ? SLIDE : 0;
         g.position.z = THREE.MathUtils.damp(g.position.z, target, 10, dt);
         if (Math.abs(g.position.z - target) > 0.0005) invalidate();
     });
@@ -75,6 +77,11 @@ export function RackDevice({ device, tracedPortId, selected, faded, accent, colo
                     <boxGeometry args={[FACE_W + 0.046, h + 0.0005, CHASSIS_D + 0.025]} />
                     <meshBasicMaterial transparent opacity={0} depthWrite={false} />
                 </mesh>
+                {rear && device.assetType !== "ups" && device.assetType !== "pac" && (
+                    <group position={[0, 0, FRONT_Z - CHASSIS_D]}>
+                        <RearPanel height={h} selected={selected || hovered} />
+                    </group>
+                )}
                 {port && <mesh position={[port.x, port.y, FRONT_Z + 0.008]} raycast={() => null}>
                     <planeGeometry args={[port.w, port.h]} />
                     <meshBasicMaterial color="#69ffdd" toneMapped={false} />
@@ -106,7 +113,7 @@ export function RackDevice({ device, tracedPortId, selected, faded, accent, colo
             {/* Screen-space Html ignores the pointerEvents prop; set the DOM
                 style so the tooltip cannot steal hover and repeatedly disappear. */}
             {hovered && !selected && (
-                <Html position={[0, h / 2 + 0.02, FRONT_Z]} center style={{ pointerEvents: "none" }} zIndexRange={[40, 0]}>
+                <Html position={[0, h / 2 + 0.02, rear ? FRONT_Z - CHASSIS_D : FRONT_Z]} center style={{ pointerEvents: "none" }} zIndexRange={[40, 0]}>
                     <div className="whitespace-nowrap rounded-md bg-black/80 px-2 py-1 text-[11px] font-medium text-white shadow">
                         {device.name} · U{device.rackPosition} · {uh}U
                     </div>

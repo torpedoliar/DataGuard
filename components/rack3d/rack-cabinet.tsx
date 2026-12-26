@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Detailed, RoundedBox } from "@react-three/drei";
 import { ScreenHtml as Html } from "./screen-html";
 import type { FilteredDevice, SceneRack } from "@/lib/rack-filter";
-import { criticalProblem, OCCUPANCY_COLOR, occupancyBand, type ColorBy } from "@/lib/rack-signals";
+import { AUDIT_COLOR, criticalProblem, OCCUPANCY_COLOR, occupancyBand, type ColorBy } from "@/lib/rack-signals";
 import { FACE_W, FRONT_Z, PLINTH, RACK_D, RACK_W, U, rackHeight, uToY } from "./constants";
 import { freeRanges, inRack, type FreeRange } from "./free-slots";
 import type { PlacedRack } from "./layout";
-import { sharedMaterials } from "./materials";
+import { rackDetail, type Quality, type RackDetail } from "./quality";
+import { CHASSIS_D } from "./device-model";
+import { ledMaterial, sharedMaterials } from "./materials";
 import { RackDevice } from "./rack-device";
 import { HousingGrille } from "./housing-grille";
-import { hardwareTexture, radialTexture, perforationTexture, railTexture, repeated } from "./textures";
+import { overviewTexture, hardwareTexture, contactTexture, perforationTexture, railTexture, repeated } from "./textures";
+import { PowerRails } from "./rear-hardware";
 import { useLabelTexture } from "./use-label-texture";
-import { useFade } from "./use-fade";
+import { FADE, useFade } from "./use-fade";
 
 // Front door hinged on the left, perforated steel; swings open on focus.
 function Door({ height, open }: { height: number; open: boolean }) {
@@ -156,7 +159,59 @@ function FreeSpace({ range, ghost, labelled }: { range: FreeRange; ghost: boolea
     );
 }
 
-export function RackCabinet({ planView = false, tracedPortId, placed, dark, focused, faded, showFree, accent, colorBy, selectedDeviceId, peerDeviceId, onFocus, onSelectDevice, floatCard, detailed = true }: {
+// Two draws per cabinet for ordinary devices in a dense overview. Special
+// markers, muted devices and endpoints keep their individual renderers.
+function OverviewDevices({ devices, colorBy, faded, onSelect }: {
+    devices: FilteredDevice[]; colorBy: ColorBy; faded: boolean; onSelect: (device: FilteredDevice) => void;
+}) {
+    const cases = useRef<THREE.InstancedMesh>(null);
+    const leds = useRef<THREE.InstancedMesh>(null);
+    const [hover, setHover] = useState<number | null>(null);
+    const hovered = devices.find((d) => d.id === hover);
+    const center = (d: FilteredDevice) => uToY(d.rackPosition ?? 1) + (d.uHeight || 1) * U / 2;
+    useLayoutEffect(() => {
+        const body = cases.current!, lights = leds.current!;
+        const matrix = new THREE.Matrix4();
+        devices.forEach((d, i) => {
+            const h = (d.uHeight || 1) * U - 0.0015;
+            body.setMatrixAt(i, matrix.makeScale(FACE_W, h, CHASSIS_D).setPosition(0, center(d), FRONT_Z - CHASSIS_D / 2));
+            body.setColorAt(i, new THREE.Color(colorBy === "audit" ? AUDIT_COLOR[d.status ?? "Pending"] : d.categoryColor ?? "#64748b"));
+            lights.setMatrixAt(i, matrix.makeTranslation(0.205, center(d), FRONT_Z + 0.002));
+            lights.setColorAt(i, ledMaterial(d.status ?? undefined).color);
+        });
+        for (const mesh of [body, lights]) {
+            mesh.instanceMatrix.needsUpdate = true;
+            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+            mesh.computeBoundingSphere();
+        }
+    }, [devices, colorBy]);
+    return <>
+        <instancedMesh ref={cases} args={[undefined, undefined, devices.length]}
+            onPointerMove={(e) => { e.stopPropagation(); setHover(devices[e.instanceId ?? -1]?.id ?? null); }}
+            onPointerOut={() => setHover(null)}
+            onClick={(e) => {
+                const device = devices[e.instanceId ?? -1];
+                if (device) { e.stopPropagation(); onSelect(device); }
+            }}>
+            <boxGeometry />
+            <meshStandardMaterial map={overviewTexture()} userData={{ ownFade: true }} transparent={faded} opacity={faded ? FADE : 1} />
+        </instancedMesh>
+        <instancedMesh ref={leds} args={[undefined, undefined, devices.length]} raycast={() => null}>
+            <planeGeometry args={[0.009, 0.006]} />
+            <meshBasicMaterial toneMapped={false} userData={{ ownFade: true }} transparent={faded} opacity={faded ? FADE : 1} />
+        </instancedMesh>
+        {hovered && <Html center position={[0, center(hovered) + 0.05, FRONT_Z]} style={{ pointerEvents: "none" }} zIndexRange={[40, 0]}>
+            <div className="whitespace-nowrap rounded bg-black/80 px-2 py-1 text-xs text-white">{hovered.name} · U{hovered.rackPosition} · {hovered.uHeight || 1}U</div>
+        </Html>}
+    </>;
+}
+
+export function RackCabinet({ quality, dense = false, connected = false, rear = false, xray = false, planView = false, tracedPortId, placed, dark, focused, faded, showFree, accent, colorBy, selectedDeviceId, peerDeviceId, onFocus, onSelectDevice, floatCard, detailed = true }: {
+    quality?: Quality;
+    dense?: boolean;
+    connected?: boolean;
+    rear?: boolean;
+    xray?: boolean;
     planView?: boolean;
     tracedPortId?: number | null;
     placed: PlacedRack<SceneRack>;
@@ -179,8 +234,30 @@ export function RackCabinet({ planView = false, tracedPortId, placed, dark, focu
     const body = H - PLINTH;
     const group = useRef<THREE.Group>(null);
     useFade(group, faded);
+    const [level, setLevel] = useState<RackDetail>(dense ? "far" : "mid");
+    const lastSample = useRef(-Infinity);
+    useFrame(({ camera, clock }) => {
+        if (!quality || clock.elapsedTime - lastSample.current < 0.14) return;
+        lastSample.current = clock.elapsedTime;
+        const pos = camera.position;
+        const distance = Math.hypot(pos.x - placed.x, pos.z - placed.z, pos.y - H / 2);
+        const next = rackDetail(distance, level, quality, dense);
+        if (next !== level) setLevel(next);
+    });
+    const batch = !!quality && level === "far" && !connected;
+    const fullDetail = quality ? level === "near" && !faded : detailed;
 
-    const devices = rack.devices.filter((d) => inRack(d, totalU));
+    const { devices, overview } = useMemo(() => {
+        const devices: FilteredDevice[] = [], overview: FilteredDevice[] = [];
+        for (const d of rack.devices) {
+            if (!inRack(d, totalU)) continue;
+            if (batch && !focused && !d.isCritical && !d.isMuted && !d.openIncidents.count &&
+                d.id !== selectedDeviceId && d.id !== peerDeviceId && d.assetType !== "ups" && d.assetType !== "pac") {
+                overview.push(d);
+            } else devices.push(d);
+        }
+        return { devices, overview };
+    }, [rack.devices, totalU, batch, focused, selectedDeviceId, peerDeviceId]);
     const free = useMemo(() => freeRanges(totalU, rack.devices), [totalU, rack.devices]);
     const hasFault = rack.devices.some((d) => d.status === "NOT OK");
     // Beacon only while a critical device in this rack has a problem.
@@ -198,8 +275,8 @@ export function RackCabinet({ planView = false, tracedPortId, placed, dark, focu
             onClick={focused ? undefined : (e) => { e.stopPropagation(); onFocus(); }}
         >
             <mesh rotation-x={-Math.PI / 2} position={[0, 0.005, 0]} raycast={() => null}>
-                <planeGeometry args={[RACK_W * 1.65, RACK_D * 1.5]} />
-                <meshBasicMaterial alphaMap={radialTexture()} color="#14202a" transparent opacity={0.55} depthWrite={false} />
+                <planeGeometry args={[RACK_W * 1.42, RACK_D * 1.38]} />
+                <meshBasicMaterial alphaMap={contactTexture()} color="#14202a" transparent opacity={0.76} depthWrite={false} />
             </mesh>
             <mesh position={[0, PLINTH / 2, 0]} castShadow receiveShadow>
                 <boxGeometry args={[RACK_W, PLINTH, RACK_D]} />
@@ -214,49 +291,47 @@ export function RackCabinet({ planView = false, tracedPortId, placed, dark, focu
             {[-1, 1].map((s) => (
                 <mesh key={s} position={[s * (RACK_W / 2 - 0.005), PLINTH + body / 2, 0]} castShadow receiveShadow>
                     <boxGeometry args={[0.01, body, RACK_D - 0.08]} />
-                    <meshStandardMaterial map={hardwareTexture("cabinet")} color={steelColor} metalness={0.53} roughness={0.43} />
+                    <meshStandardMaterial transparent={xray} opacity={xray ? 0.1 : 1} depthWrite={!xray} map={hardwareTexture("cabinet")} color={steelColor} metalness={0.53} roughness={0.43} />
                 </mesh>
             ))}
-            <mesh position={[0, H - 0.01, 0]} castShadow>
+            {!xray && <mesh position={[0, H - 0.01, 0]} castShadow>
                 <boxGeometry args={[RACK_W, 0.02, RACK_D]} />
                 {steel}
-            </mesh>
+            </mesh>}
 
-            <group position={[0, H + 0.001, -RACK_D * 0.12]} rotation-x={-Math.PI / 2}>
+            {!xray && <group position={[0, H + 0.001, -RACK_D * 0.12]} rotation-x={-Math.PI / 2}>
                 <HousingGrille width={RACK_W * 0.76} height={RACK_D * 0.34} count={16} opacity={1} />
-            </group>
+            </group>}
             {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => <mesh key={`foot${x}${z}`} position={[x * 0.24, 0.015, z * 0.44]}><cylinderGeometry args={[0.03, 0.035, 0.03, 12]} /><meshStandardMaterial color="#8b9197" metalness={0.85} roughness={0.3} /></mesh>)}
-            {/* Generic rear power rail decoration, not documented PSU inventory. */}
-            <group position={[RACK_W / 2 - 0.07, PLINTH + body / 2, -RACK_D / 2 + 0.1]}>
-                <mesh><boxGeometry args={[0.035, body * 0.85, 0.045]} /><meshStandardMaterial color="#161a1e" roughness={0.6} /></mesh>
-                {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[0, (i - 3.5) * body / 10, 0.025]}><boxGeometry args={[0.018, 0.022, 0.003]} /><meshStandardMaterial color="#60666d" metalness={0.3} roughness={0.6} /></mesh>)}
-            </group>
+            {(rear || (xray && focused)) && <PowerRails height={body} />}
             <Rails totalU={totalU} numbered={focused} />
-            <Sign planView={planView} name={rack.name} collision={placed.collision} height={H} occupied={totalU - free.reduce((slots, range) => slots + range.size, 0)} total={totalU} />
+            <group rotation-y={rear ? Math.PI : 0}><Sign planView={planView} name={rack.name} collision={placed.collision} height={H} occupied={totalU - free.reduce((slots, range) => slots + range.size, 0)} total={totalU} /></group>
 
+            {overview.length > 0 && <OverviewDevices devices={overview} colorBy={colorBy} faded={faded} onSelect={onSelectDevice} />}
             {devices.map((d) => (
                 <RackDevice
                     key={d.id}
                     device={d}
+                    rear={rear}
                     tracedPortId={selectedDeviceId === d.id ? tracedPortId : null}
                     // `selected` stays a single-device flag, so only the clicked
                     // device slides out on its rails; the peer just gets a card.
                     selected={d.id === selectedDeviceId}
                     faded={faded}
-                    detailed={detailed || focused}
+                    detailed={fullDetail || d.id === peerDeviceId}
                     accent={accent}
                     colorBy={colorBy}
                     onSelect={onSelectDevice}
                     floatCard={d.id === selectedDeviceId || d.id === peerDeviceId ? floatCard?.(d) : undefined}
                 />
             ))}
-            {free.map((r) => (
+            {(!xray || showFree) && free.map((r) => (
                 <FreeSpace key={r.start} range={r} ghost={showFree} labelled={focused || r.size >= 4} />
             ))}
 
-            <Door height={body - 0.02} open={focused} />
+            {!xray && <Door height={body - 0.02} open={focused && !rear} />}
             <group rotation-y={Math.PI}>
-                <Door height={body - 0.02} open={false} />
+                {!xray && <Door height={body - 0.02} open={rear} />}
             </group>
 
             {hasFault && (

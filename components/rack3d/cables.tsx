@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { SLIDE } from "./constants";
@@ -8,7 +8,7 @@ import type { SceneRack } from "@/lib/rack-filter";
 import type { PlacedRack } from "./layout";
 import { buildCables } from "./cable-route";
 import { ScreenHtml as Html } from "./screen-html";
-import type { CableInfo, Vec3 } from "./cable-route";
+import type { Vec3 } from "./cable-route";
 
 // Polyline with small rounded bends, so tubes don't kink at the corners.
 function rounded(points: Vec3[], radius = 0.025) {
@@ -29,19 +29,50 @@ function rounded(points: Vec3[], radius = 0.025) {
     return path;
 }
 
-// ponytail: selected and peer ports use plain tubes; instance if dense cabling exceeds the laptop budget.
-export function Cables({ cables, tracedPortId }: { cables: CableInfo[]; tracedPortId?: number | null }) {
-    const geos = useMemo(
-        () => cables.map((c) => new THREE.TubeGeometry(rounded(c.points), Math.max(24, c.points.length * 12), 0.005, 6, false)),
-        [cables],
-    );
+// Cache both end poses. Three interpolates vertices on the GPU while the
+// device slides, avoiding a scene traversal and new tubes on every frame.
+export function AnimatedCables({ retract, tracedPortId, placed, selectedDeviceId, peerDeviceId }: {
+    retract: boolean; tracedPortId?: number | null; placed: PlacedRack<SceneRack>[];
+    selectedDeviceId: number | null; peerDeviceId: number | null;
+}) {
+    const meshes = useRef(new Map<string, THREE.Mesh>());
+    const slide = useRef({ id: selectedDeviceId, value: 0 });
+    const { cables, geos } = useMemo(() => {
+        const ids = [selectedDeviceId, peerDeviceId];
+        const cables = buildCables(placed, ids, null).cables;
+        const extended = buildCables(placed, ids, selectedDeviceId).cables;
+        const geos = cables.map((c, i) => {
+            const segments = Math.max(32, c.points.length * 8);
+            const tube = new THREE.TubeGeometry(rounded(c.points), segments, 0.0035, 5);
+            const end = new THREE.TubeGeometry(rounded(extended[i].points), segments, 0.0035, 5);
+            tube.morphAttributes.position = [end.attributes.position];
+            tube.morphAttributes.normal = [end.attributes.normal];
+            return tube;
+        });
+        return { cables, geos };
+    }, [placed, selectedDeviceId, peerDeviceId]);
+    useFrame((_, dt) => {
+        const state = slide.current;
+        if (state.id !== selectedDeviceId) {
+            state.id = selectedDeviceId;
+            state.value = 0;
+        }
+        const target = retract ? 0 : SLIDE;
+        state.value = THREE.MathUtils.damp(state.value, target, 10, dt);
+        for (const mesh of meshes.current.values()) {
+            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = state.value / SLIDE;
+        }
+    });
     useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
 
     return (
         <>
             {cables.map((c, i) => (
                 <group key={c.key}>
-                    <mesh geometry={geos[i]} raycast={() => null}>
+                    <mesh ref={(mesh) => {
+                        if (mesh) meshes.current.set(c.key, mesh);
+                        else meshes.current.delete(c.key);
+                    }} args={[geos[i]]} raycast={() => null}>
                         {tracedPortId == null ? (
                             <meshStandardMaterial color={c.color} emissive={c.color} emissiveIntensity={0.06} roughness={0.5} />
                         ) : c.key === String(tracedPortId) ? (
@@ -59,24 +90,4 @@ export function Cables({ cables, tracedPortId }: { cables: CableInfo[]; tracedPo
             ))}
         </>
     );
-}
-
-export function AnimatedCables({ tracedPortId, placed, selectedDeviceId, peerDeviceId }: { tracedPortId?: number | null; placed: PlacedRack<SceneRack>[]; selectedDeviceId: number | null; peerDeviceId: number | null }) {
-    const slides = useRef(new Map<number, number>());
-    const [positions, setPositions] = useState<ReadonlyMap<number, number>>(new Map());
-    useFrame((_, dt) => {
-        if (selectedDeviceId != null && !slides.current.has(selectedDeviceId)) slides.current.set(selectedDeviceId, 0);
-        let changed = false;
-        for (const [id, previous] of slides.current) {
-            const target = id === selectedDeviceId ? SLIDE : 0;
-            const damped = THREE.MathUtils.damp(previous, target, 10, dt);
-            const next = Math.abs(damped - target) < 0.0005 ? target : damped;
-            if (next !== previous) changed = true;
-            if (next === 0) slides.current.delete(id);
-            else slides.current.set(id, next);
-        }
-        if (changed) setPositions(new Map(slides.current));
-    });
-    const cables = useMemo(() => buildCables(placed, [selectedDeviceId, peerDeviceId], selectedDeviceId, 0, positions).cables, [placed, selectedDeviceId, peerDeviceId, positions]);
-    return <Cables cables={cables} tracedPortId={tracedPortId} />;
 }

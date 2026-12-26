@@ -11,6 +11,15 @@ Merender visualisasi 3D interaktif untuk ruang data center, kabinet rack, perang
 - `components/rack3d/layout.ts`, `components/rack3d/constants.ts`, `components/rack3d/materials.ts`, `components/rack3d/textures.ts`, `components/rack3d/quality.ts`, `components/rack3d/room-camera.ts`, `components/rack3d/keyboard-navigation.ts`, `components/rack3d/appearance-panel.tsx`, `components/rack3d/screenshot.ts` — perhitungan layout, kualitas render, kamera, kontrol, dan capture.
 - `app/[locale]/dev/rack3d/page.tsx` — sandbox pengembangan 3D.
 
+## Inspeksi dan performa
+- Pilih rack untuk membuka **Rear view**. Kamera dan lampu mengikuti rotasi rack. **Front view** mengembalikan inspeksi depan. **X-Ray** membuka penutup rack yang difokuskan atau seluruh ruangan jika belum ada fokus.
+- `hardware-profile.ts` mengenali keluarga produk dari nama perangkat (misalnya Nutanix G5/G8, x930, RS818, WatchGuard, Dahua, QNAP, Oracle ZFS) sebelum memakai merek dan kategori. Beberapa nama dan merek inventaris bisa berbeda. Profil hanya memengaruhi tampilan. Jumlah U dan port terdokumentasi tetap diutamakan. Warna, bay, port generik, PDU dan PSU bersifat ilustratif.
+- `textures.ts` menyimpan tekstur panel berdasarkan keluarga produk. Pencahayaan memakai pantulan plafon, peta cahaya lantai, dan bayangan kontak. Hindari kunci cache berdasarkan nama perangkat bebas.
+- `rackDetail` memilih detail per kabinet berdasarkan jarak, preset, dan kepadatan. Gunakan Model preview di fixture development untuk membandingkan tampilan keluarga perangkat.
+- `cables.tsx` memakai dua bentuk kabel yang diinterpolasi GPU ketika perangkat bergeser. Jalur di `cable-route.ts` mengikuti rotasi kabinet dan pengarah samping.
+- Auto mengukur FPS saat kamera bergerak dan menyesuaikan resolusi. Di atas 80 perangkat, Auto membatasi kualitas ke Medium atau lebih rendah. Semua preset menggabungkan perangkat biasa yang jauh dengan instancing. Fokus, perangkat kritis, dan indikator insiden tetap dirender terpisah.
+- Untuk memeriksa performa, buka `/en/dev/rack3d` di server development, pilih Auto dan Dense fixture (8 rack × 30 perangkat). Coba X-Ray, pilih perangkat, lalu ganti sisi kamera. Periksa juga transisi kembali ke Small fixture.
+
 ## Relasi
 - Memanggil: `inventory-facility` (`actions/rack-layout.ts`, `actions/room-layout.ts`, `actions/room-appearance.ts`, `actions/device-drawer.ts`, `lib/room-layout.ts`, `lib/rack-*.ts`, `lib/faceplate.ts`), `core-auth-platform`, `audit-checklist` (1 impor lintas modul; belum dipastikan detailnya).
 - Dipanggil oleh: `inventory-facility` (halaman `app/[locale]/(dashboard)/admin/rack/page.tsx` via komponen rack shell) dan `core-auth-platform` (1 impor).

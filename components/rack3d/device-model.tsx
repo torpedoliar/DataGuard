@@ -7,9 +7,10 @@ import { FACE_W, U } from "./constants";
 import { deviceKind, type DeviceKind } from "./device-kind";
 import { ledMaterial, portMaterials, sharedMaterials } from "./materials";
 import { portFace, type PortFaceSlot } from "./port-face";
-import { hardwareTexture, repeated, ventTexture } from "./textures";
+import { bezelTexture, hardwareTexture, repeated, ventTexture } from "./textures";
 import { useLabelTexture } from "./use-label-texture";
 import { useImageTexture } from "./use-image-texture";
+import { hardwareProfile } from "./hardware-profile";
 import { FacilityModel } from "./facility-model";
 
 const FRONT_Z = 0.36;
@@ -45,22 +46,22 @@ function Vent({ x, w, h, opacity }: { x: number; w: number; h: number; opacity: 
     );
 }
 
-function ServerFace({ uh, h, opacity }: { uh: number; h: number; opacity: number }) {
+function ServerFace({ uh, h, opacity, profile }: { profile: ReturnType<typeof hardwareProfile>; uh: number; h: number; opacity: number }) {
     const rows = uh >= 2 ? 2 : 1;
-    const cols = uh >= 2 ? 12 : 8;
+    const cols = profile?.bays || (uh >= 2 ? 12 : 8);
     const bh = (h * 0.78) / rows - 0.002;
-    const bw = 0.0165;
-    const bays = grid(cols, rows, -0.05, 0.2, bh);
+    const bw = profile ? 0.185 / cols : 0.0165;
+    const bays = grid(cols, rows, profile ? -0.01 : -0.05, 0.2, bh);
     return (
         <>
-            <Vent opacity={opacity} x={-0.15} w={0.12} h={h * 0.6} />
+            {!profile && <Vent opacity={opacity} x={-0.15} w={0.12} h={h * 0.6} />}
             <Instances frustumCulled={false} limit={bays.length}>
                 <boxGeometry args={[bw, bh, 0.003]} />
                 <meshStandardMaterial {...deviceOpacity(opacity)} map={hardwareTexture("carrier")} metalness={0.4} roughness={0.6} />
                 {bays.map((p, i) => <Instance key={i} position={p} />)}
             </Instances>
             <Instances frustumCulled={false} limit={bays.length}>
-                <boxGeometry args={[bw * 0.7, 0.002, 0.002]} /><meshStandardMaterial {...deviceOpacity(opacity)} color="#9ea6ae" metalness={0.85} roughness={0.35} />
+                <boxGeometry args={[bw * 0.7, 0.002, 0.002]} /><meshStandardMaterial {...deviceOpacity(opacity)} color={profile?.trim ?? "#9ea6ae"} metalness={0.85} roughness={0.35} />
                 {bays.map(([x, y], i) => <Instance key={i} position={[x, y - bh * 0.3, 0.003]} />)}
             </Instances>
             <Instances frustumCulled={false} limit={bays.length} material={sharedMaterials.activity}>
@@ -71,21 +72,24 @@ function ServerFace({ uh, h, opacity }: { uh: number; h: number; opacity: number
     );
 }
 
-function NetworkFace({ h, opacity }: { h: number; opacity: number }) {
-    const ports = grid(24, 2, -0.2, 0.12, Math.min(0.0085, h * 0.3));
-    const sfp = grid(4, 1, 0.135, 0.205, 0.009);
+function NetworkFace({ h, opacity, cols, patch }: { cols: number; patch: boolean; h: number; opacity: number }) {
+    const start = cols === 24 ? -0.112 : -0.01;
+    const end = patch ? 0.201 : 0.135;
+    const ports = grid(cols, cols === 8 || patch ? 1 : 2, start, end, Math.min(0.0085, h * 0.3));
+    const socket = Math.min(0.011, (end - start) / cols * 0.91);
+    const sfp = grid(4, 1, 0.141, 0.205, 0.009);
     return (
         <>
             <Instances frustumCulled={false} limit={ports.length}>
-                <boxGeometry args={[0.011, Math.min(0.0085, h * 0.3), 0.003]} />
+                <boxGeometry args={[socket, Math.min(0.0085, h * 0.3), 0.003]} />
                 <meshStandardMaterial {...deviceOpacity(opacity)} map={hardwareTexture("copper")} roughness={0.63} />
                 {ports.map((p, i) => <Instance key={i} position={p} />)}
             </Instances>
-            <Instances frustumCulled={false} limit={sfp.length}>
+            {!patch && <Instances frustumCulled={false} limit={sfp.length}>
                 <boxGeometry args={[0.014, 0.0095, 0.004]} />
                 <meshStandardMaterial {...deviceOpacity(opacity)} map={hardwareTexture("cage")} metalness={0.68} roughness={0.25} />
                 {sfp.map((p, i) => <Instance key={i} position={p} />)}
-            </Instances>
+            </Instances>}
         </>
     );
 }
@@ -137,7 +141,7 @@ export function DocumentedPorts({ slots, opacity }: { slots: PortFaceSlot[]; opa
     );
 }
 
-function StorageFace({ uh, h, opacity }: { uh: number; h: number; opacity: number }) {
+function StorageFace({ uh, h, opacity, trim }: { trim?: string; uh: number; h: number; opacity: number }) {
     const rows = uh >= 2 ? 3 : 1;
     const th = (h * 0.85) / rows - 0.002;
     const trays = grid(4, rows, -0.2, 0.2, th);
@@ -149,7 +153,7 @@ function StorageFace({ uh, h, opacity }: { uh: number; h: number; opacity: numbe
                 {trays.map((p, i) => <Instance key={i} position={p} />)}
             </Instances>
             <Instances frustumCulled={false} limit={trays.length}>
-                <boxGeometry args={[0.07, Math.min(0.003, th / 5), 0.004]} /><meshStandardMaterial {...deviceOpacity(opacity)} color="#747d86" metalness={0.85} roughness={0.32} />
+                <boxGeometry args={[0.07, Math.min(0.003, th / 5), 0.004]} /><meshStandardMaterial {...deviceOpacity(opacity)} color={trim ?? "#747d86"} metalness={0.85} roughness={0.32} />
                 {trays.map(([x, y], i) => <Instance key={i} position={[x, y - th * 0.25, 0.005]} />)}
             </Instances>
             <Instances frustumCulled={false} limit={trays.length} material={sharedMaterials.storage}>
@@ -160,34 +164,41 @@ function StorageFace({ uh, h, opacity }: { uh: number; h: number; opacity: numbe
     );
 }
 
-function PowerFace({ h, opacity }: { h: number; opacity: number }) {
+function PowerFace({ h, opacity, branded }: { branded: boolean; h: number; opacity: number }) {
     return (
         <>
             <Vent opacity={opacity} x={0.06} w={0.3} h={h * 0.75} />
-            <mesh position={[-0.15, 0, 0.001]} material={sharedMaterials.lcd}>
+            {!branded && <mesh position={[-0.15, 0, 0.001]} material={sharedMaterials.lcd}>
                 <planeGeometry args={[0.07, Math.min(0.03, h * 0.5)]} />
-            </mesh>
+            </mesh>}
         </>
     );
 }
 
 function Faceplate({ device, kind, uh, h, opacity, glow }: { device: FilteredDevice; kind: DeviceKind; uh: number; h: number; opacity: number; glow: string | null }) {
+    const profile = hardwareProfile(device.brandName, device.name, kind);
+    const layout = profile?.layout ?? (kind === "network" ? "switch" : kind);
+    const cols = layout === "gateway" ? 8 : /x930-28/i.test(device.name) ? 12 : 24;
     const ports = useMemo(() => portFace(device, h), [device, h]);
     return (
         <group position={[0, 0, FRONT_Z + 0.0015]}>
             <mesh>
                 <planeGeometry args={[FACE_W, h]} />
-                <meshStandardMaterial userData={OWN_FADE} color={FACE_COLOR[kind]} metalness={0.35} roughness={0.42} transparent={opacity < 1} opacity={opacity} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.08 : 0} />
+                <meshStandardMaterial userData={OWN_FADE} map={profile ? bezelTexture(profile, false, !!ports) : null} color={profile ? "#ffffff" : FACE_COLOR[kind]} metalness={0.35} roughness={0.42} transparent={opacity < 1} opacity={opacity} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.08 : 0} />
             </mesh>
+            {profile && <mesh position={[-0.148, -h * 0.41, 0.001]}>
+                <boxGeometry args={[profile.bays ? 0.12 : 0.09, 0.003, 0.001]} />
+                <meshBasicMaterial {...deviceOpacity(opacity)} color={profile.trim} />
+            </mesh>}
             {ports ? <DocumentedPorts opacity={opacity} slots={ports.slots} /> : (
                 <>
-                    {kind === "server" && <ServerFace opacity={opacity} uh={uh} h={h} />}
-                    {kind === "network" && <NetworkFace opacity={opacity} h={h} />}
+                    {layout === "server" && <ServerFace profile={profile} opacity={opacity} uh={uh} h={h} />}
+                    {(layout === "gateway" || layout === "switch" || layout === "patch") && <NetworkFace key={cols} cols={cols} patch={layout === "patch"} opacity={opacity} h={h} />}
                 </>
             )}
-            {!ports && kind === "storage" && <StorageFace opacity={opacity} uh={uh} h={h} />}
-            {!ports && kind === "power" && <PowerFace opacity={opacity} h={h} />}
-            {!ports && kind === "cooling" && <Vent opacity={opacity} x={0} w={FACE_W * 0.9} h={h * 0.8} />}
+            {!ports && layout === "storage" && <StorageFace trim={profile?.trim} opacity={opacity} uh={profile?.label === "RS818" ? 1 : uh} h={h} />}
+            {!ports && layout === "power" && <PowerFace branded={!!profile} opacity={opacity} h={h} />}
+            {!ports && layout === "cooling" && <Vent opacity={opacity} x={0} w={FACE_W * 0.9} h={h * 0.8} />}
         </group>
     );
 }
@@ -213,11 +224,13 @@ function CriticalFrame({ h }: { h: number }) {
 
 function NameTag({ device, h, opacity }: { device: FilteredDevice; h: number; opacity: number }) {
     const labelH = Math.min(0.012, h * 0.3);
+    const family = hardwareProfile(device.brandName, device.name, deviceKind(device.categoryName, device.name));
     const label = useLabelTexture(
         device.isCritical ? `⚠ ${device.name}` : device.name,
         device.isCritical ? "rgba(146,64,14,0.92)" : "rgba(15,23,42,0.85)",
     );
-    const logo = useImageTexture(device.brandLogo);
+    const brandProfile = hardwareProfile(device.brandName, "", deviceKind(device.categoryName, device.name));
+    const logo = useImageTexture(brandProfile && family && brandProfile.label !== family.label && !family.label.toUpperCase().includes(brandProfile.label.toUpperCase()) ? null : device.brandLogo);
     const logoImg = logo?.image as { width: number; height: number } | undefined;
     const logoW = logoImg ? Math.min(0.05, labelH * 1.4 * (logoImg.width / logoImg.height)) : 0;
     const x = -FACE_W / 2 + 0.08;
@@ -238,6 +251,23 @@ function NameTag({ device, h, opacity }: { device: FilteredDevice; h: number; op
     );
 }
 
+function OverviewFace({ device, kind, opacity, glow, marker, h }: {
+    device: FilteredDevice; kind: DeviceKind; opacity: number; glow: string | null; marker: string; h: number;
+}) {
+    const family = hardwareProfile(device.brandName, device.name, kind);
+    const map = family ? bezelTexture(family, true, !!device.faceplatePortCount) : hardwareTexture("blank");
+    return <group position={[0, 0, FRONT_Z + 0.001]}>
+        <mesh>
+            <planeGeometry args={[FACE_W, h]} />
+            <meshStandardMaterial {...deviceOpacity(opacity)} map={map} color={glow ?? "#ffffff"} roughness={0.48} metalness={0.32} />
+        </mesh>
+        <mesh position={[-0.224, 0, 0.001]}>
+            <planeGeometry args={[0.008, h]} />
+            <meshBasicMaterial {...deviceOpacity(opacity)} color={marker} />
+        </mesh>
+    </group>;
+}
+
 export function DeviceModel({ device, opacity = 1, glow = null, marker = "#64748b", detailed = true, animateFans = false, cabinetOpen = false }: {
     device: FilteredDevice; opacity?: number; glow?: string | null; marker?: string; detailed?: boolean; animateFans?: boolean; cabinetOpen?: boolean;
 }) {
@@ -245,6 +275,7 @@ export function DeviceModel({ device, opacity = 1, glow = null, marker = "#64748
     const uh = device.uHeight || 1;
     const h = uh * U - 0.0015;
     const kind = deviceKind(device.categoryName, device.name);
+    // Overview devices keep their identity and status without per-port instances.
     return (
         <group>
             {detailed ? (
@@ -257,14 +288,16 @@ export function DeviceModel({ device, opacity = 1, glow = null, marker = "#64748
                     <meshStandardMaterial {...deviceOpacity(opacity)} color="#858d95" metalness={0.35} roughness={0.42} />
                 </mesh>
             )}
-            {[-1, 1].map((s) => (
+            {detailed && [-1, 1].map((s) => (
                 <group key={s} position={[s * (FACE_W / 2 + 0.011), 0, FRONT_Z]}>
                     <mesh><boxGeometry args={[0.022, h, 0.004]} /><meshStandardMaterial userData={OWN_FADE} color="#8b9197" metalness={0.85} roughness={0.35} transparent={opacity < 1} opacity={opacity} /></mesh>
                     {detailed && [-1, 1].map((y) => <mesh key={y} position={[0, y * Math.max(0.006, h / 2 - 0.008), 0.003]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.003, 0.003, 0.002, 8]} /><meshStandardMaterial {...deviceOpacity(opacity)} color="#525960" metalness={0.9} roughness={0.3} /></mesh>)}
                     <mesh position={[0, 0, 0.003]}><boxGeometry args={[0.009, Math.min(0.009, h / 3), 0.001]} /><meshStandardMaterial {...deviceOpacity(opacity)} color={marker} /></mesh>
                 </group>
             ))}
-            <Faceplate device={device} kind={kind} uh={uh} h={h} opacity={opacity} glow={glow} />
+            {detailed ? <Faceplate device={device} kind={kind} uh={uh} h={h} opacity={opacity} glow={glow} /> : (
+                <OverviewFace device={device} kind={kind} opacity={opacity} glow={glow} marker={marker} h={h} />
+            )}
             <NameTag device={device} h={h} opacity={opacity} />
             {device.isCritical && <CriticalFrame h={h} />}
             <mesh position={[FACE_W / 2 - 0.012, h / 2 - Math.min(0.008, h / 4), FRONT_Z + 0.003]} material={ledMaterial(device.status)}><sphereGeometry args={[0.0022, 12, 8]} /></mesh>

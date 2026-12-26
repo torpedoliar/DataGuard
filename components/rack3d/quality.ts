@@ -33,3 +33,36 @@ export const resolveQuality = (setting: QualitySetting, auto: Quality): Quality 
 
 export const parseQualitySetting = (value: string | null): QualitySetting =>
     QUALITY_SETTINGS.includes(value as QualitySetting) ? (value as QualitySetting) : "auto";
+
+// Measure only consecutive moving frames. The demand loop also wakes for
+// LEDs while stationary, so wall-clock FPS would punish an idle scene.
+export function motionSampler() {
+    let seconds = 0, frames = 0, fastWindows = 0;
+    return (moving: boolean, dt: number, scale: number) => {
+        if (!moving || dt <= 0 || dt > 0.35) return scale;
+        seconds += dt;
+        frames++;
+        if (seconds < 0.8 || frames < 6) return scale;
+        const fps = frames / seconds;
+        seconds = frames = 0;
+        fastWindows = fps > 48 ? fastWindows + 1 : 0;
+        if (fps < 30) return Math.max(0.625, scale - 0.125);
+        if (fastWindows >= 3) {
+            fastWindows = 0;
+            return Math.min(1, scale + 0.125);
+        }
+        return scale;
+    };
+}
+
+export type RackDetail = "near" | "mid" | "far";
+
+// Metres from the cabinet centre. Different entry/exit distances prevent
+// oscillation while orbiting along a threshold.
+export function rackDetail(distance: number, previous: RackDetail, quality: Quality, dense: boolean): RackDetail {
+    const near = (quality === "high" ? 3.4 : quality === "medium" ? 2.35 : 1.65) * (dense ? 0.72 : 1);
+    const far = dense ? 3.5 : quality === "low" ? 4.5 : 7;
+    if (distance < near + (previous === "near" ? 0.35 : 0)) return "near";
+    if (distance > far - (previous === "far" ? 0.6 : 0)) return "far";
+    return "mid";
+}

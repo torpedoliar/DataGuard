@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS, QUALITY_LABELS, QUALITY_SETTINGS, initialQuality, parseQualitySetting, resolveQuality } from "./quality";
+import { rackDetail, motionSampler, PRESETS, QUALITY_LABELS, QUALITY_SETTINGS, initialQuality, parseQualitySetting, resolveQuality } from "./quality";
 
 describe("initialQuality", () => {
   it("starts discrete GPUs on high", () => {
@@ -62,4 +62,33 @@ describe("PRESETS", () => {
   it("labels every setting", () => {
     for (const q of QUALITY_SETTINGS) expect(QUALITY_LABELS[q]).toMatch(/\w/);
   });
+});
+
+it("adapts to sustained motion with a recovery delay and ignores idle LEDs", () => {
+    const sample = motionSampler();
+    let scale = 1;
+    const run = (count: number, dt: number, moving = true) => {
+        for (let i = 0; i < count; i++) scale = sample(moving, dt, scale);
+    };
+    run(100, 0.125, false);
+    run(10, 1);
+    expect(scale).toBe(1);
+    run(16, 0.05);
+    expect(scale).toBe(0.875);
+    run(80, 0.05);
+    expect(scale).toBe(0.625);
+    run(100, 1 / 60);
+    expect(scale).toBe(0.625);
+    run(500, 1 / 60);
+    expect(scale).toBe(1);
+});
+
+it("limits detail in dense rooms and holds the previous level near thresholds", () => {
+    expect(rackDetail(2, "mid", "medium", false)).toBe("near");
+    expect(rackDetail(2, "mid", "medium", true)).toBe("mid");
+    expect(rackDetail(2.5, "near", "medium", false)).toBe("near");
+    expect(rackDetail(2.5, "mid", "medium", false)).toBe("mid");
+    expect(rackDetail(3.2, "far", "low", true)).toBe("far");
+    expect(rackDetail(1, "far", "low", true)).toBe("near");
+    expect(rackDetail(12, "near", "high", false)).toBe("far");
 });

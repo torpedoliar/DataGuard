@@ -1,3 +1,4 @@
+import type { HardwareProfile } from "./hardware-profile";
 import * as THREE from "three";
 
 // Canvas-generated textures, created once per key. No image files and no
@@ -326,3 +327,166 @@ export const floorBumpTexture = () => make("tile-bump", 256, 256, (ctx) => {
     ctx.lineWidth = 3;
     ctx.strokeRect(6, 6, 244, 244);
 });
+
+// Shared rear details keep the socket and fan count independent of draw calls.
+export const pduTexture = () => make("pdu", 64, 512, (ctx) => {
+    ctx.fillStyle = "#212931";
+    ctx.fillRect(0, 0, 64, 512);
+    for (let y = 4; y < 512; y += 64) {
+        ctx.fillStyle = "#697580";
+        ctx.fillRect(9, y, 46, 51);
+        ctx.fillStyle = "#090d12";
+        ctx.fillRect(12, y + 3, 40, 45);
+        ctx.fillStyle = "#b5bfc2";
+        for (const x of [21, 30, 39]) ctx.fillRect(x, y + (x === 30 ? 12 : 24), 4, 12);
+    }
+}, true);
+
+export const exhaustTexture = () => make("exhaust", 512, 64, (ctx) => {
+    ctx.fillStyle = "#343c44";
+    ctx.fillRect(0, 0, 512, 64);
+    for (let x = 32; x < 512; x += 64) {
+        ctx.fillStyle = "#090f15";
+        ctx.fillRect(x - 30, 2, 60, 60);
+        ctx.strokeStyle = "#8a979f";
+        for (let r = 7; r < 30; r += 4) {
+            ctx.beginPath();
+            ctx.arc(x, 32, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.fillStyle = "#66737a";
+        ctx.fillRect(x - 1, 3, 2, 58);
+        ctx.fillRect(x - 29, 31, 58, 2);
+    }
+}, true);
+
+export const overviewTexture = () => make("overview", 256, 32, (ctx) => {
+    ctx.fillStyle = "#edeff2";
+    ctx.fillRect(0, 0, 256, 32);
+    ctx.fillStyle = "#383c40";
+    ctx.fillRect(0, 27, 256, 5);
+    ctx.fillRect(9, 6, 66, 14);
+    for (let x = 90; x < 230; x += 9) ctx.fillRect(x, 5, 5, 16);
+}, true);
+
+// The centre/right area stays clear for actual documented sockets or raised bays.
+export const bezelTexture = (p: HardwareProfile, overview: boolean, documented: boolean) =>
+    make("face-" + p.label + overview + documented, 768, 96, (ctx) => {
+        const rect = (x: number, y: number, w: number, h: number, fill: string) => {
+            ctx.fillStyle = fill;
+            ctx.fillRect(x, y, w, h);
+        };
+        rect(0, 0, 768, 96, p.bezel);
+        const wash = ctx.createLinearGradient(0, 0, 0, 96);
+        wash.addColorStop(0, "#ffffff4d");
+        wash.addColorStop(0.12, "#ffffff0c");
+        wash.addColorStop(0.88, "#00000015");
+        wash.addColorStop(1, "#000000a0");
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, 768, 96);
+        const vents = (x: number, width: number) => {
+            for (let row = 0; row < 7; row++) for (let col = 0; col < width; col += 9) {
+                const left = x + col + row % 2 * 4;
+                rect(left, 24 + row * 8, 6, 6, "#ffffff35");
+                rect(left, 23 + row * 8, 6, 6, "#070c11");
+            }
+        };
+        if (p.layout !== "storage" || documented) {
+            rect(18, 48, 203, 29, "#11181fc9");
+            rect(18, 48, 5, 29, p.trim);
+            ctx.fillStyle = "#f4f7fa";
+            ctx.font = "bold 17px Arial";
+            ctx.fillText(p.label, 31, 69, 182);
+            if (p.layout === "gateway" || p.layout === "power") {
+                rect(235, 36, 90, 40, "#13191e");
+                rect(241, 42, 78, 28, "#498397");
+                for (let i = 0; i < 3; i++) rect(248, 47 + i * 7, 48 - i * 8, 2, "#bae8ea");
+                for (let i = 0; i < 3; i++) rect(335, 36 + i * 14, 8, 8, "#30383c");
+            } else vents(237, 105);
+        }
+        if (documented && !overview) return;
+        if (!documented && p.layout === "recorder") {
+            vents(380, 224);
+            rect(631, 39, 42, 18, "#05090d");
+            rect(635, 43, 34, 5, "#7089ad");
+            for (let i = 0; i < 4; i++) rect(633 + i * 11, 68, 6, 3, "#739ba7");
+            ctx.strokeStyle = "#a2adb4";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(717, 51, 17, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (overview && !documented && (p.layout === "storage" || p.layout === "server")) {
+            const start = p.layout === "storage" ? 25 : 360;
+            const pitch = (739 - start) / p.bays;
+            for (let i = 0; i < p.bays; i++) {
+                const x = start + i * pitch;
+                rect(x, 12, pitch - 3, 72, "#10151a");
+                rect(x + 4, 16, pitch - 11, 48, "#343d46");
+                rect(x + 6, 68, pitch - 15, 6, p.trim);
+            }
+        } else if (overview && p.layout === "power") vents(380, 325);
+        else if (overview) {
+            const cols = p.layout === "gateway" ? 9 : 16;
+            for (let i = 0; i < cols; i++) for (let j = 0; j < (cols === 9 ? 1 : 2); j++) {
+                const x = 377 + i * 345 / cols, y = 24 + j * 26;
+                rect(x, y, 19, 21, "#b1b6b9");
+                rect(x + 2, y + 2, 15, 16, "#101419");
+                rect(x + 4, y + 13, 11, 3, "#a88e59");
+            }
+        }
+    }, true);
+
+export const wallPanelTexture = () => make("wall-panel", 256, 512, (ctx) => {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+    for (const [at, color] of [[0, "#8c969e"], [0.13, "#f7f9fa"], [0.65, "#dce2e6"], [1, "#8997a2"]] as const) gradient.addColorStop(at, color);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.fillStyle = "#879298";
+    ctx.fillRect(0, 0, 2, 512);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(2, 0, 2, 512);
+}, true);
+
+export const ceilingTexture = () => make("ceiling", 256, 256, (ctx) => {
+    ctx.fillStyle = "#d6dce0";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "#75818b";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 252, 252);
+    ctx.fillStyle = "#929fa7";
+    for (let x = 9; x < 251; x += 7) for (let y = 9; y < 251; y += 7) ctx.fillRect(x, y, 2, 2);
+}, true);
+
+// Soft light footprints under every diffuser without adding real-time lights.
+export const floorLightTexture = () => make("floor-light", 128, 128, (ctx) => {
+    const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.48, "#777777");
+    glow.addColorStop(1, "#000000");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 128, 128);
+});
+
+// Rounded rectangular falloff follows the equipment footprint, even without a shadow map.
+export const contactTexture = () => make("contact", 128, 128, (ctx) => {
+    // Three samples the green channel of an alpha map, not its canvas alpha.
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 22; i++) {
+        ctx.fillStyle = "rgba(255,255,255,0.086)";
+        ctx.beginPath();
+        ctx.roundRect(i, i, 128 - i * 2, 128 - i * 2, 23 - i);
+        ctx.fill();
+    }
+});
+
+export const returnGrille = () => make("return-grille", 256, 256, (ctx) => {
+    ctx.fillStyle = "#67747e";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 5; i < 120; i += 8) {
+        ctx.fillStyle = "#323f47";
+        ctx.fillRect(i, i, 256 - i * 2, 256 - i * 2);
+        ctx.fillStyle = "#d8dfe3";
+        ctx.fillRect(i + 4, i + 4, 248 - i * 2, 248 - i * 2);
+    }
+}, true);
